@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Push-up">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b0b10">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Push-up</title>
+<meta name="claude:search" content="腕立て伏せの回数を数えるシンプルなカウンターアプリ。スマホを床に置き、アゴが画面に触れるたびに回数が増える。セットごとの回数と自己ベストも確認できる。">
+<style>
+  :root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  html { background-color: #0b0b10; }
+  html, body { margin: 0; height: 100%; background: radial-gradient(circle at 50% 30%, #2a1620 0%, #0b0b10 70%); color: #f5f5f7; font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #onboard { position: fixed; inset: 0; z-index: 90; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 32px; background: radial-gradient(circle at 50% 30%, #2a1620 0%, #0b0b10 70%); }
+  #onboard.show { display: flex; }
+  #onboard h1 { font-size: 30px; margin: 0 0 12px; }
+  #onboard p { font-size: 18px; line-height: 1.5; color: #ddd; margin: 0 0 24px; }
+  #onboard .goals { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-bottom: 20px; }
+  #onboard .goals button { background: rgba(255,255,255,0.08); border: 1px solid #444; color: #fff; padding: 14px 22px; border-radius: 14px; font-size: 20px; font-weight: bold; min-width: 120px; }
+  #onboard .goals button.sel { background: linear-gradient(135deg, #34d399, #10b981); color: #06281c; border-color: transparent; }
+  #onboard .next { background: linear-gradient(135deg, #34d399, #10b981); color: #06281c; border: none; padding: 16px 48px; border-radius: 999px; font-size: 20px; font-weight: bold; }
+  #onboard .next:disabled { opacity: 0.4; }
+  #onboard .dots { margin-top: 18px; font-size: 22px; letter-spacing: 6px; color: #555; }
+  #onboard .dots .on { color: #fff; }
+  #goalpill { font-size: 14px; color: #aaa; margin-bottom: 8px; }
+  #goalchange { background: none; border: 1px solid #555; color: #ccc; padding: 10px 24px; border-radius: 999px; font-size: 15px; margin-top: 16px; }
+  #splash { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 32px; text-align: center; background: #0b0b10; transition: opacity 0.7s; }
+  #splash.hide { opacity: 0; pointer-events: none; }
+  #splash svg { display: block; margin: 28px auto 0; }
+  #splash .pu { animation: pu 1s ease-in-out infinite; }
+  @keyframes pu { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(16px); } }
+  #splash p { font-size: 30px; line-height: 1.5; font-weight: bold; margin: 0; color: #fff; }
+  #splash span { display: block; font-size: 16px; color: #ff8a8a; margin-top: 20px; }
+  button { font-family: inherit; }
+  .view { display: none; height: 100%; box-sizing: border-box; }
+  .view.active { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px 20px 90px; }
+  #guide { width: 100%; font-size: 20px; color: #111; background: #ffcc00; border-radius: 10px; padding: 8px 0; font-weight: bold; margin-bottom: 10px; }
+  #msg { font-size: 7vh; line-height: 1.2; margin-bottom: 20px; min-height: 1.5em; color: #ff5555; font-weight: bold; }
+  #count { font-size: min(30vh, 45vw); font-weight: bold; line-height: 1; color: #fff; text-shadow: 0 0 40px rgba(255, 90, 90, 0.35); font-variant-numeric: tabular-nums; }
+  #count.flash { animation: flash 0.2s ease-out; }
+  @keyframes flash { from { color: #ff8a8a; transform: scale(1.06); } to { color: #fff; transform: scale(1); } }
+  #controls { width: 100%; height: 140px; margin-top: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+  #start { background: linear-gradient(135deg, #34d399, #10b981); box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35); border: none; color: #06281c; padding: 16px 48px; border-radius: 999px; font-size: 22px; font-weight: bold; }
+  #finish { background: #c33; border: none; color: #fff; padding: 14px 36px; border-radius: 10px; font-size: 18px; font-weight: bold; }
+  #after { display: none; flex-direction: column; gap: 12px; align-items: center; }
+  #newset { background: linear-gradient(135deg, #34d399, #10b981); color: #06281c; border: none; padding: 18px 56px; border-radius: 999px; font-size: 22px; font-weight: bold; box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35); }
+  #gohome { background: none; border: 1px solid #555; color: #ccc; padding: 12px 40px; border-radius: 999px; font-size: 16px; }
+  #home { justify-content: flex-start; overflow-y: auto; touch-action: pan-y; padding-top: 20px; }
+  #brand { font-size: 32px; font-weight: bold; line-height: 1.3; width: 100%; box-sizing: border-box; margin-bottom: 12px; padding: 14px; background: rgba(255, 255, 255, 0.05); border: 1px solid #2a2a33; border-radius: 16px; }
+  #brand small { display: block; font-size: 22px; line-height: 1.5; color: #ddd; font-weight: normal; margin-top: 6px; }
+  #brand span { display: block; font-size: 24px; line-height: 1.5; color: #ff8a8a; font-weight: bold; margin-top: 10px; }
+  #brand .note { font-size: 20px; line-height: 1.5; color: #ddd; font-weight: normal; margin-top: 8px; }
+  #gotrain { background: linear-gradient(135deg, #34d399, #10b981); color: #06281c; border: none; padding: 14px 40px; border-radius: 999px; font-size: 20px; font-weight: bold; margin-bottom: 12px; box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35); }
+  #home h2 { margin: 0; font-size: 18px; color: #888; font-weight: normal; }
+  #today-total { font-size: 48px; font-weight: bold; margin: 0; }
+  #today-msg { color: #ff5555; font-weight: bold; margin-bottom: 6px; min-height: 1.5em; }
+  #best { color: #ddd; font-size: 18px; font-weight: bold; margin-bottom: 6px; }
+  #legend { font-size: 11px; color: #aaa; margin-bottom: 4px; white-space: nowrap; }
+  #chart { width: 100%; max-width: 420px; display: flex; align-items: flex-end; gap: 4px; }
+  .row { flex: 1; min-width: 0; display: flex; flex-direction: column-reverse; align-items: center; gap: 6px; font-size: 12px; }
+  .date { color: #aaa; font-size: 12px; }
+  .bar { flex: none; width: 18px; height: 96px; display: flex; align-items: flex-end; background: #222; border-radius: 9px; overflow: hidden; }
+  .stack { width: 100%; display: flex; flex-direction: column-reverse; }
+  .stack i { display: block; }
+  .val { font-weight: bold; font-size: 14px; }
+  #total { margin-top: 10px; color: #ddd; font-size: 18px; font-weight: bold; }
+  #nav { position: fixed; left: 0; right: 0; bottom: 0; height: calc(60px + env(safe-area-inset-bottom, 0px)); display: flex; background: #14141c; backdrop-filter: blur(10px); border-top: 1px solid #2a2a33; padding-bottom: env(safe-area-inset-bottom, 0px); box-sizing: border-box; }
+  .tab { flex: 1; background: none; border: none; color: #777; font-size: 16px; font-weight: bold; }
+  .tab.active { color: #fff; background: rgba(255, 255, 255, 0.08); }
+
+  /* ===== デザイン調整 ===== */
+  html, body { font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; letter-spacing: 0.02em; }
+  .view.active { padding: 24px 20px 100px; }
+  #guide { font-size: 17px; letter-spacing: 0.04em; background: linear-gradient(90deg, #ffd84d, #ffb800); border-radius: 14px; padding: 10px 12px; box-shadow: 0 6px 20px rgba(255, 184, 0, 0.25); margin-bottom: 14px; }
+  #msg { font-size: clamp(20px, 5.5vh, 30px); font-weight: 800; line-height: 1.3; color: #ff6b6b; margin-bottom: 14px; min-height: 2.6em; display: flex; align-items: center; justify-content: center; padding: 0 8px; }
+  #count { font-size: min(30vh, 42vw); font-weight: 900; text-shadow: 0 0 50px rgba(255, 90, 90, 0.4); }
+  #controls { height: 150px; margin-top: 10px; gap: 14px; }
+  #start { font-size: 21px; padding: 16px 56px; box-shadow: 0 10px 30px rgba(16, 185, 129, 0.4); letter-spacing: 0.06em; }
+  #finish { background: rgba(229, 62, 62, 0.14); border: 1px solid rgba(229, 62, 62, 0.6); color: #ff8a8a; padding: 12px 30px; font-size: 16px; }
+  #after { gap: 10px; }
+  #newset { font-size: 21px; padding: 16px 52px; box-shadow: 0 10px 30px rgba(16, 185, 129, 0.4); }
+  #gohome { padding: 10px 36px; font-size: 15px; border-color: #444; }
+
+  #home { padding-top: 22px; }
+  #brand { background: linear-gradient(160deg, rgba(255,255,255,0.09), rgba(255,255,255,0.03)); border: 1px solid rgba(255,255,255,0.12); border-radius: 22px; padding: 20px 18px; box-shadow: 0 18px 40px rgba(0,0,0,0.35); margin-bottom: 16px; }
+  #brand { font-size: 30px; letter-spacing: 0.01em; }
+  #brand small { font-size: 17px; color: #cfcfd6; margin-top: 6px; }
+  #brand span { display: inline-block; font-size: 16px; font-weight: 800; color: #ffb4b4; background: rgba(255, 85, 85, 0.14); border: 1px solid rgba(255, 85, 85, 0.35); border-radius: 999px; padding: 6px 14px; margin-top: 12px; }
+  #brand .note { font-size: 15px; color: #bdbdc7; }
+  #goalpill { display: inline-block; font-size: 13px; font-weight: 700; color: #6ee7b7; background: rgba(52, 211, 153, 0.14); border: 1px solid rgba(52, 211, 153, 0.35); border-radius: 999px; padding: 5px 14px; margin-bottom: 10px; }
+  #gotrain { font-size: 18px; padding: 14px 36px; width: min(320px, 90%); margin-bottom: 14px; }
+  #today-total { font-size: 56px; font-weight: 900; background: linear-gradient(180deg, #ffffff, #ffb4b4); -webkit-background-clip: text; background-clip: text; color: transparent; line-height: 1.1; }
+  #today-msg { font-size: 15px; font-weight: 700; color: #ff7a7a; margin-bottom: 12px; }
+  #best { display: inline-block; font-size: 14px; background: rgba(255,255,255,0.08); border-radius: 999px; padding: 6px 14px; margin-bottom: 14px; }
+  #legend { font-size: 11px; color: #bdbdc7; margin-bottom: 8px; }
+  #chart { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; padding: 16px 12px 12px; box-sizing: border-box; width: 100%; gap: 6px; }
+  .bar { background: rgba(255,255,255,0.06); width: 16px; border-radius: 8px; }
+  .stack i { border-radius: 4px; }
+  .date { color: #8a8a96; font-size: 11px; font-weight: 600; }
+  .val { font-size: 12px; color: #e5e5ea; }
+  #total { display: inline-block; font-size: 15px; background: rgba(255,255,255,0.06); border-radius: 999px; padding: 8px 16px; margin-top: 14px; }
+  #goalchange { font-size: 14px; border-color: rgba(255,255,255,0.2); border-radius: 999px; padding: 9px 22px; margin-top: 14px; }
+
+  #nav { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); height: 66px; border: 1px solid rgba(255,255,255,0.1); border-radius: 22px; background: rgba(20, 20, 28, 0.94); box-shadow: 0 12px 30px rgba(0,0,0,0.5); padding: 6px; box-sizing: border-box; overflow: hidden; }
+  #nav { padding-bottom: 6px; }
+  .tab { font-size: 15px; color: #8a8a96; border-radius: 16px; }
+  .tab.active { color: #fff; background: linear-gradient(135deg, rgba(52,211,153,0.25), rgba(16,185,129,0.15)); }
+
+  #onboard { padding: 28px; }
+  #onboard h1 { font-size: 32px; font-weight: 900; background: linear-gradient(90deg, #ffffff, #ffb4b4); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #onboard p { font-size: 17px; color: #d6d6de; }
+  #onboard .goals button { border-radius: 18px; min-width: 130px; font-size: 22px; font-weight: 800; background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.14); }
+  #onboard .goals button.sel { box-shadow: 0 10px 26px rgba(16,185,129,0.35); }
+  #onboard .next { box-shadow: 0 10px 30px rgba(16,185,129,0.35); }
+  #splash p { font-size: 34px; font-weight: 900; line-height: 1.35; }
+
+  .stepper { display: flex; align-items: center; justify-content: center; gap: 18px; margin-bottom: 4px; }
+  .stepper button { width: 64px; height: 64px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #fff; font-size: 30px; font-weight: 800; }
+  #goalnum { font-size: 72px; font-weight: 900; min-width: 2.2em; font-variant-numeric: tabular-nums; }
+  .unit { font-size: 18px; color: #bbb; margin: -6px 0 18px; }
+  .nameinput { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.18); color: #fff; border-radius: 14px; padding: 12px 16px; font-size: 17px; width: min(300px, 90%); margin-bottom: 18px; text-align: center; outline: none; font-family: inherit; }
+
+  /* ===== ホームをすっきり ===== */
+  #best { display: none; }
+  #home { gap: 0; }
+  #brand { margin-bottom: 14px; padding: 16px; }
+  #brand .note { display: none; }
+  #goalpill { margin-bottom: 4px; }
+  #goalchange { font-size: 13px; padding: 6px 14px; margin: 0 0 6px; border-color: rgba(255,255,255,0.14); color: #aaa; }
+  #gotrain { margin-bottom: 18px; }
+  #today-msg { margin-bottom: 8px; min-height: 0; }
+  #legend { margin-bottom: 6px; }
+  #chart { margin-top: 4px; }
+  #total { margin-top: 12px; font-size: 14px; color: #cfcfd6; background: none; padding: 0; }
+
+  /* ===== 計画をひと目でわかるように ===== */
+  #goalpill { font-size: 19px; font-weight: 900; color: #06281c; background: linear-gradient(135deg, #6ee7b7, #34d399); border: none; padding: 10px 22px; border-radius: 999px; margin-bottom: 8px; box-shadow: 0 8px 22px rgba(52, 211, 153, 0.35); letter-spacing: 0.02em; }
+
+  /* ===== 計画を立てる画面を見やすく（緑をやめて白と黒でくっきり） ===== */
+  #ob-goal .ob-label { font-size: 14px; color: #9aa0ae; letter-spacing: 0.08em; font-weight: 700; margin: 6px 0 6px; }
+  #onboard h1 { color: #fff; background: none; -webkit-background-clip: border-box; background-clip: border-box; -webkit-text-fill-color: #fff; font-size: 30px; margin: 0 0 10px; }
+  #onboard p { color: #e5e5ea; font-size: 17px; margin-bottom: 18px; }
+  #onboard .stepper { gap: 22px; margin-bottom: 6px; }
+  #onboard .stepper button { width: 76px; height: 76px; font-size: 36px; font-weight: 800; background: #1e1e28; border: 2px solid #ffffff; color: #ffffff; box-shadow: none; }
+  #goalnum { color: #ffffff; font-size: 80px; text-shadow: none; }
+  #onboard .unit { color: #cfcfd6; font-size: 18px; margin: 0 0 16px; }
+  #onboard .nameinput { background: #ffffff; color: #111111; border: none; font-size: 20px; font-weight: 700; padding: 14px 18px; width: min(300px, 90%); margin-bottom: 22px; border-radius: 14px; box-sizing: border-box; }
+  #onboard .nameinput::placeholder { color: #8a8a96; font-weight: 400; }
+  #onboard .next { background: #ffffff; color: #111111; box-shadow: none; font-size: 20px; padding: 15px 56px; }
+  #onboard .next:disabled { opacity: 0.4; }
+  #onboard .dots { color: #555; }
+  #onboard .dots .on { color: #ffffff; }
+
+  /* ===== 「計画」を固定表示、ホームの計画表示は赤系に ===== */
+  .namewrap { position: relative; width: min(300px, 90%); margin: 0 auto 22px; }
+  #onboard .namewrap .nameinput { width: 100%; margin: 0; padding-right: 72px; box-sizing: border-box; }
+  .suffix { position: absolute; right: 18px; top: 50%; transform: translateY(-50%); color: #111111; font-weight: 800; font-size: 20px; pointer-events: none; }
+  #goalpill { color: #ffffff; background: linear-gradient(135deg, #ff7a7a, #e53e3e); box-shadow: 0 8px 22px rgba(229, 62, 62, 0.35); }
+</style>
+<script data-goatcounter="https://pushup.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+<div id="onboard">
+  <div id="ob-goal">
+    <div class="ob-label">計画</div>
+    <h1>1日の目標</h1>
+    <p>＋と−で、回数をピッタリ決めよう。<br>あとから変えられます。</p>
+    <div class="stepper">
+      <button id="minus" type="button">−</button>
+      <span id="goalnum">20</span>
+      <button id="plus" type="button">＋</button>
+    </div>
+    <div class="unit">回 / 日</div>
+    <div class="namewrap">
+      <input id="planname" class="nameinput" maxlength="8" placeholder="例：朝">
+      <span class="suffix">計画</span>
+    </div>
+    <button class="next" id="goalnext" type="button">次へ</button>
+    <div class="dots"><span class="on">●</span>○○</div>
+  </div>
+  <div id="ob-how" style="display:none">
+    <h1>使い方</h1>
+    <p>アゴを画面につけると、1回として数えます。<br>スタートを押してから始めてください。</p>
+    <button class="next" id="howdone">はじめる</button>
+    <div class="dots">○<span class="on">●</span>○</div>
+  </div>
+</div>
+<div id="splash"><div><p>昨日の自分を、<br>一回でも超えろ。</p></div></div>
+
+<div id="train" class="view">
+  <div id="guide">▼ スマホの画面に アゴ をつける ▼</div>
+  <div id="msg">アゴをつけろ</div>
+  <div id="count">0</div>
+  <div id="controls">
+    <button id="start">スタート</button>
+    <button id="finish">もう無理（終わり）</button>
+    <div id="after">
+      <button id="newset">もう1セット</button>
+      <button id="gohome">ホームへ</button>
+    </div>
+  </div>
+</div>
+
+<div id="home" class="view active">
+  <div id="brand">Push-up<small>画面にアゴをつける腕立て</small><div class="note">手で押してもOK。数字は盛れても、腕は盛れないぞ</div><span>読んでる暇あるなら早くトレーニング押せ</span></div>
+  <button id="gotrain">🏋️ トレーニングへ</button>
+  <div id="goalpill"></div>
+  <button id="goalchange">目標を変える</button>
+  <div id="today-total">0回</div>
+  <div id="today-msg"></div>
+    <div id="best"></div>
+  <div id="legend"><span style="color:#ff5555">●</span> 1セット目　<span style="color:#ffa94d">●</span> 2セット目　<span style="color:#ffd43b">●</span> 3セット目　<span style="color:#69db7c">●</span> 4セット目　<span style="color:#74c0fc">●</span> 5セット目</div>
+  <div id="chart"></div>
+  <div id="total"></div>
+</div>
+
+<nav id="nav">
+  <button class="tab active" data-view="home">🏠 ホーム</button>
+  <button class="tab" data-view="train">🏋️ トレーニング</button>
+</nav>
+
+<script>
+const countEl = document.getElementById('count');
+const msgEl = document.getElementById('msg');
+const startBtn = document.getElementById('start');
+const finishBtn = document.getElementById('finish');
+const newSetBtn = document.getElementById('newset');
+const afterEl = document.getElementById('after');
+const views = { train: document.getElementById('train'), home: document.getElementById('home') };
+const COLORS = ['#ff5555', '#ffa94d', '#ffd43b', '#69db7c', '#74c0fc'];
+
+// 記録: { "2026-12-14": [1セット目の回数, 2セット目の回数, ...] }
+const KEY = 'pushup-log';
+let log = {};
+try { log = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { log = {}; }
+for (const k in log) { if (typeof log[k] === 'number') log[k] = [log[k]]; } // 古い形式の変換
+function saveLog() { try { localStorage.setItem(KEY, JSON.stringify(log)); } catch (e) {} }
+function fmt(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function sum(arr) { return (arr || []).reduce((a, b) => a + b, 0); }
+function bestSet() {
+  let b = 0;
+  for (const k in log) for (const n of log[k]) if (n > b) b = n;
+  return b;
+}
+
+let view = 'home';
+let count = 0, touching = false, lastRep = 0, started = false, finished = false, audioCtx = null, prevBest = 0;
+
+const harsh = [
+  "そんなんで終わり？",
+  "アゴが浮いてるぞ",
+  "まだいけるだろ、甘えるな",
+  "それ腕立てじゃなくてただの前傾だろ",
+  "その程度で息切れか？",
+  "もっと沈めろ",
+  "床が恋しいのか？",
+  "情けない、もう一回",
+  "ほら、あと少しだろ"
+];
+const milestones = {
+  10: "やっと本気出てきたな",
+  20: "悪くない。でも止まるな",
+  30: "ここからが本番だ",
+  50: "お前にしてはやるじゃん。でもまだ終わらせない"
+};
+
+// 音（iPhoneでも鳴るように、スタート操作の中で準備する）
+function ensureAudio() {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (e) {}
+}
+function beep() {
+  try {
+    if (!audioCtx) return;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.frequency.value = 880;
+    g.gain.value = 0.2;
+    o.connect(g);
+    g.connect(audioCtx.destination);
+    o.start();
+    o.stop(audioCtx.currentTime + 0.08);
+  } catch (e) {}
+}
+
+function rep() {
+  if (view !== 'train' || !started || finished) return;
+  const now = Date.now();
+  if (now - lastRep < 400) return;
+  lastRep = now;
+  count++;
+  countEl.textContent = count;
+  const k = fmt(new Date());
+  if (!log[k] || !log[k].length) log[k] = [0];
+  log[k][log[k].length - 1]++;
+  saveLog();
+  msgEl.textContent = milestones[count] || harsh[Math.floor(Math.random() * harsh.length)];
+  if (navigator.vibrate) navigator.vibrate(30); // Androidのみ対応
+  beep();
+  countEl.classList.remove('flash');
+  void countEl.offsetWidth;
+  countEl.classList.add('flash');
+}
+
+// アゴが画面に触れた瞬間をカウント（ボタンへのタッチは除外）
+document.addEventListener('touchstart', e => {
+  if (e.target.closest('button')) return;
+  if (!touching) rep();
+  touching = true;
+}, { passive: true });
+document.addEventListener('touchend', e => { touching = e.touches.length > 0; }, { passive: true });
+document.addEventListener('touchcancel', e => { touching = e.touches.length > 0; }, { passive: true });
+if (!('ontouchstart' in window)) {
+  document.addEventListener('mousedown', e => {
+    if (e.target.closest('button')) return;
+    rep();
+  });
+}
+
+// 画面が消えないようにする（iOS 16.4以降のSafariなど対応端末のみ）
+let wakeLock = null;
+async function keepAwake() {
+  try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => {
+  if (started && document.visibilityState === 'visible') keepAwake();
+});
+
+// 1セット開始：今日の記録に新しいセットを追加
+function startSet() {
+  ensureAudio();
+  prevBest = bestSet();
+  count = 0;
+  countEl.textContent = 0;
+  finished = false;
+  started = true;
+  const k = fmt(new Date());
+  if (!log[k]) log[k] = [];
+  log[k].push(0);
+  saveLog();
+  startBtn.style.display = 'none';
+  finishBtn.style.display = '';
+  afterEl.style.display = 'none';
+  msgEl.textContent = 'アゴをつけろ';
+  keepAwake();
+}
+
+startBtn.addEventListener('click', startSet);
+newSetBtn.addEventListener('click', startSet);
+finishBtn.addEventListener('click', () => {
+  if (finished) return;
+  finished = true;
+  finishBtn.style.display = 'none';
+  afterEl.style.display = 'flex';
+  if (count === 0) msgEl.textContent = '0回で終わりか。何もしてないだろ';
+  else if (count > prevBest) msgEl.textContent = `${count}回。自己ベスト更新だ。次はそれを超えろ`;
+  else msgEl.textContent = `${count}回で終わりか。情けないな、明日はもっとやれ`;
+});
+document.getElementById('gohome').addEventListener('click', () => show('home'));
+
+// タブ切り替え
+function show(name) {
+  view = name;
+  for (const k in views) views[k].classList.toggle('active', k === name);
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+  if (name === 'home') renderHome();
+}
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => show(b.dataset.view)));
+
+function renderHome() {
+  const todaySets = log[fmt(new Date())] || [];
+  const t = sum(todaySets);
+  document.getElementById('today-total').textContent = t + '回';
+  document.getElementById('today-msg').textContent =
+    t === 0 ? '今日はまだ0回か。何してんだ' : t < 30 ? 'まだ足りない。もう一セット' : 'やるじゃん。明日も続けろ';
+  document.getElementById('best').textContent = '';
+
+  const chart = document.getElementById('chart');
+  chart.innerHTML = '';
+  const days = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    days.push(fmt(d));
+  }
+  const max = Math.max(1, ...days.map(d => sum(log[d])));
+  days.forEach(d => {
+    const sets = log[d] || [];
+    const total = sum(sets);
+    const segs = sets.map((n, i) => n > 0 ? `<i style="flex:${n} 0 0;background:${COLORS[i % COLORS.length]}"></i>` : '').join('');
+    const row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML = `<span class="date">${d.slice(8)}</span><span class="bar"><span class="stack" style="height:${total / max * 100}%">${segs}</span></span><span class="val">${total}</span>`;
+    chart.appendChild(row);
+  });
+
+  const all = Object.values(log).reduce((a, arr) => a + sum(arr), 0);
+  document.getElementById('total').textContent = 'ベスト ' + bestSet() + '回 ・ 合計 ' + all + '回';
+}
+setTimeout(() => {
+  const s = document.getElementById('splash');
+  s.classList.add('hide');
+  setTimeout(() => {
+    s.remove();
+    if (!seen) showOnboard(goal ? 'how' : 'goal');
+  }, 700);
+}, 2200);
+document.getElementById('gotrain').addEventListener('click', () => show('train'));
+renderHome();
+
+// ===== 目標・計画・初回の使い方 =====
+const GOAL_KEY = 'pushup-goal';
+const PLAN_KEY = 'pushup-plan';
+const SEEN_KEY = 'pushup-onboarded';
+let goal = 0, plan = '', seen = false, draftGoal = 20;
+try { goal = parseInt(localStorage.getItem(GOAL_KEY)) || 0; } catch (e) {}
+try { plan = localStorage.getItem(PLAN_KEY) || ''; } catch (e) {}
+try { seen = localStorage.getItem(SEEN_KEY) === '1'; } catch (e) {}
+
+function planLabel() { return (plan || 'マイ') + '計画'; }
+function renderGoalPill() {
+  document.getElementById('goalpill').textContent = goal ? planLabel() + '　1日 ' + goal + '回' : '';
+}
+function setDraft(n) {
+  draftGoal = Math.min(500, Math.max(1, n));
+  document.getElementById('goalnum').textContent = draftGoal;
+}
+function showOnboard(step) {
+  document.getElementById('onboard').classList.add('show');
+  document.getElementById('ob-goal').style.display = step === 'goal' ? '' : 'none';
+  document.getElementById('ob-how').style.display = step === 'how' ? '' : 'none';
+}
+function finishOnboard() {
+  try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) {}
+  document.getElementById('onboard').classList.remove('show');
+  renderGoalPill();
+}
+document.getElementById('minus').addEventListener('click', () => setDraft(draftGoal - 1));
+document.getElementById('plus').addEventListener('click', () => setDraft(draftGoal + 1));
+document.getElementById('goalnext').addEventListener('click', () => {
+  goal = draftGoal;
+  plan = document.getElementById('planname').value.trim();
+  try { localStorage.setItem(GOAL_KEY, String(goal)); localStorage.setItem(PLAN_KEY, plan); } catch (e) {}
+  showOnboard('how');
+});
+document.getElementById('howdone').addEventListener('click', finishOnboard);
+document.getElementById('goalchange').addEventListener('click', () => {
+  setDraft(goal || 20);
+  document.getElementById('planname').value = plan;
+  showOnboard('goal');
+});
+setDraft(goal || 20);
+document.getElementById('planname').value = plan;
+renderGoalPill();
+renderHome();
+</script>
+</body>
+</html>
