@@ -89,6 +89,15 @@
   #goalpill { font-size: 15px; font-weight: 600; color: var(--sub); }
   #goalchange { flex: none; color: #fff; text-decoration: underline; text-underline-offset: 4px; padding: 0; }
 
+  #notify { margin-top: 14px; }
+  #notify [hidden] { display: none; }
+  #notify-on { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; border: 2px solid #fff; border-radius: 16px; font-size: 17px; }
+  #notify-on b { font-weight: 800; }
+  #notify-on small { font-size: 14px; color: var(--sub); }
+  #notify-active { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; font-weight: 600; color: var(--sub); }
+  #notify-active button { flex: none; color: #fff; text-decoration: underline; text-underline-offset: 4px; padding: 0; }
+  #notify-note { margin-top: 10px; font-size: 15px; line-height: 1.6; }
+
   #history { margin-top: 20px; background: var(--panel); border-radius: 20px; padding: 18px 14px 16px; }
   #chart { display: flex; gap: 4px; }
   .row { flex: 1; min-width: 0; display: flex; flex-direction: column-reverse; align-items: center; gap: 6px; }
@@ -224,6 +233,11 @@
     <div id="goalbar"><i></i></div>
     <p id="today-msg"></p>
     <div id="plan"><span id="goalpill"></span><button id="goalchange" class="quiet">目標を変える</button></div>
+    <div id="notify" hidden>
+      <button id="notify-on" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg><b></b><small></small></button>
+      <div id="notify-active" hidden><span></span><button class="quiet" type="button"></button></div>
+      <p id="notify-note" role="status" hidden></p>
+    </div>
   </section>
   <section id="history">
     <div id="chart"></div>
@@ -252,7 +266,7 @@ const KEY = 'pushup-log';
 let log = {};
 try { log = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { log = {}; }
 for (const k in log) { if (typeof log[k] === 'number') log[k] = [log[k]]; } // 古い形式の変換
-function saveLog() { try { localStorage.setItem(KEY, JSON.stringify(log)); } catch (e) {} }
+function saveLog() { try { localStorage.setItem(KEY, JSON.stringify(log)); } catch (e) {} if (window.syncPush) syncPush(); }
 function fmt(d) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
@@ -456,6 +470,7 @@ function showOnboard(step) {
 }
 function finishOnboard() {
   try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) {}
+  if (window.syncPush) syncPush();
   document.getElementById('onboard').classList.remove('show');
   renderGoalPill();
   renderHome();
@@ -479,5 +494,6 @@ document.getElementById('planname').value = plan;
 renderGoalPill();
 renderHome();
 </script>
+<script src="notify.js"></script>
 </body>
 </html>

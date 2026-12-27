@@ -1,0 +1,48 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { isPushEndpoint, vapidHeader } from '../supabase/functions/push/lib.ts'
+
+const sw = readFileSync(new URL('../../sw.js', import.meta.url), 'utf8')
+const { pickMessage, TEXT } = new Function('self', sw + ';return { pickMessage, TEXT }')({ addEventListener() {} })
+const at = (d, h) => new Date(2026, 11, d, h)
+
+test('回数に合わせた文面になる', () => {
+  for (const lang of ['ja', 'en']) for (let d = 1; d <= 28; d++) for (const h of [12, 20]) {
+    const day = `2026-12-${String(d).padStart(2, '0')}`
+    const pick = (count, goal, on = day) => pickMessage({ day: on, count, goal, lang }, at(d, h))
+    const from = (list, n) => list.map(t => t.replace('{n}', n))
+    assert.ok(TEXT[lang].zero.includes(pick(0, 30)))
+    assert.ok(TEXT[lang].zero.includes(pick(12, 30, '2026-11-30')), '前日の回数は数えない')
+    assert.ok(from(TEXT[lang].some, 12).includes(pick(12, 30)))
+    assert.ok(from(TEXT[lang].some, 12).includes(pick(12, 0)))
+    assert.ok(from(TEXT[lang].goal, 30).includes(pick(30, 30)))
+  }
+  assert.equal(typeof pickMessage({}, at(1, 12)), 'string')
+})
+
+test('昼と夜、昨日と今日で同じ文にならない', () => {
+  for (const count of [0, 12, 30]) for (let d = 1; d <= 28; d++) {
+    const s = x => ({ day: `2026-12-${String(x).padStart(2, '0')}`, count, goal: 30, lang: 'ja' })
+    assert.notEqual(pickMessage(s(d), at(d, 12)), pickMessage(s(d), at(d, 20)))
+    assert.notEqual(pickMessage(s(d), at(d, 20)), pickMessage(s(d + 1), at(d + 1, 20)))
+  }
+})
+
+test('本物の通知サービス以外は拒否する', () => {
+  assert.ok(isPushEndpoint('https://fcm.googleapis.com/fcm/send/abc'))
+  assert.ok(isPushEndpoint('https://web.push.apple.com/abc'))
+  for (const bad of ['http://fcm.googleapis.com/x', 'https://evil.com/fcm.googleapis.com', 'https://web.push.apple.com.evil.com/', 'https://localhost/', null])
+    assert.equal(isPushEndpoint(bad), false)
+})
+
+test('VAPIDの署名が公開鍵で検証できる', async () => {
+  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])
+  const pub = Buffer.from(await crypto.subtle.exportKey('raw', pair.publicKey)).toString('base64url')
+  const { d } = await crypto.subtle.exportKey('jwk', pair.privateKey)
+  const header = await vapidHeader('https://fcm.googleapis.com', pub, d)
+  const [, h, c, s, k] = header.match(/^vapid t=([^.]+)\.([^.]+)\.([^,]+), k=(.+)$/)
+  assert.equal(k, pub)
+  assert.equal(JSON.parse(Buffer.from(c, 'base64url')).aud, 'https://fcm.googleapis.com')
+  assert.ok(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pair.publicKey, Buffer.from(s, 'base64url'), Buffer.from(`${h}.${c}`)))
+})

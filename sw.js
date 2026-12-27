@@ -1,0 +1,97 @@
+// 煽り通知を表示する。日本語版と英語版で共用。
+// サーバーからは「時間だ」という合図だけが届く。文面は、この端末にある今日の回数を見て選ぶ。
+const TEXT = {
+  ja: {
+    zero: [
+      'まだやらないの？',
+      '言い訳は聞いた。で、何回やった？',
+      'スマホ見る時間はあるんだ。',
+      '床、ずっと待ってるけど。',
+      '1回もできないの？1回だよ？',
+      '昨日の自分に負けてるよ。',
+      'もう通知やめようか？どうせやらないし。'
+    ],
+    some: [
+      '{n}回。もうそれで終わり？',
+      '{n}回で満足なんだ。目標、いくつだっけ？',
+      'たった{n}回？準備運動の話してる？',
+      '{n}回でやめるなら、目標のほう下げとく？'
+    ],
+    goal: [
+      '{n}回やったんだ。で、もうそれで終わり？',
+      '目標達成。やって当たり前だけどね。',
+      '{n}回か。明日は逃げるんでしょ？'
+    ]
+  },
+  en: {
+    zero: [
+      'Still not doing it?',
+      'Nice excuse. So how many reps?',
+      'So you do have time for your phone.',
+      'The floor is still waiting, you know.',
+      "Can't do one? Just ONE?",
+      "You're losing to yesterday's you.",
+      "Should I stop notifying you? You won't do it anyway."
+    ],
+    some: [
+      'Reps today: {n}. Is that it?',
+      "Happy with {n}? Remind me, what's your goal?",
+      'Only {n}? Was that the warm-up?',
+      'Stopping at {n}? Want to lower your goal too?'
+    ],
+    goal: [
+      'Reps today: {n}. So you\'re done already?',
+      "Goal reached. That's the bare minimum.",
+      '{n} today. Quitting tomorrow, right?'
+    ]
+  }
+};
+
+function dayKey(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+// state: アプリが保存した { day, count, goal, lang }
+function pickMessage(state, now) {
+  const text = TEXT[state.lang === 'en' ? 'en' : 'ja'];
+  const n = state.day === dayKey(now) ? state.count : 0;
+  const list = !n ? text.zero : state.goal && n >= state.goal ? text.goal : text.some;
+  const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+  const isNight = now.getHours() >= 16; // 昼の通知と夜の通知で同じ文にしない
+  return list[(day + (isNight ? 2 : 0)) % list.length].replace('{n}', n);
+}
+
+async function readState() {
+  try {
+    const hit = await (await caches.open('pushup-state')).match(new URL('state', self.registration.scope));
+    return hit ? await hit.json() : {};
+  } catch (e) { return {}; }
+}
+
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+
+self.addEventListener('push', e => {
+  e.waitUntil((async () => {
+    const state = await readState();
+    const en = state.lang === 'en';
+    await self.registration.showNotification('Push-up', {
+      body: pickMessage(state, new Date()),
+      lang: en ? 'en' : 'ja',
+      icon: 'icon-192.png',
+      tag: 'pushup',
+      renotify: true,
+      data: { url: new URL(en ? 'en/' : './', self.registration.scope).href }
+    });
+  })());
+});
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = e.notification.data.url;
+  e.waitUntil((async () => {
+    const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const hit = open.find(c => c.url.split(/[?#]/)[0] === url);
+    return hit ? hit.focus() : self.clients.openWindow(url);
+  })());
+});
