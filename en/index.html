@@ -441,6 +441,7 @@ setTimeout(() => {
   setTimeout(() => {
     s.remove();
     if (!seen) showOnboard(goal ? 'how' : 'goal');
+    else if (window.askNotify) askNotify();
   }, 700);
 }, 2200);
 document.getElementById('gotrain').addEventListener('click', () => show('train'));
@@ -473,6 +474,7 @@ function finishOnboard() {
   document.getElementById('onboard').classList.remove('show');
   renderGoalPill();
   renderHome();
+  if (window.askNotify) askNotify();
 }
 document.getElementById('minus').addEventListener('click', () => setDraft(draftGoal - 1));
 document.getElementById('plus').addEventListener('click', () => setDraft(draftGoal + 1));

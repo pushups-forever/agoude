@@ -2,7 +2,8 @@
 (() => {
   const SERVER = 'https://uoxlpsekjptygzngjmhn.supabase.co/functions/v1/push';
   const VAPID_PUBLIC_KEY = 'BE9aFzYkxbCN_CV_Sgt6Qs9jjG1Wi5oPedNDTi_7MDgqvsiehtKUOXsAzE1wnkeNj1JHE6Y981irEQKqXs71BEU';
-  const ON_KEY = 'pushup-notify';     // '1' = 利用者がONにした
+  const ON_KEY = 'pushup-notify';        // '1' = 利用者がONにした
+  const ASKED_KEY = 'pushup-notify-asked'; // '1' = 最初の画面で答えた
   const en = document.documentElement.lang === 'en';
   const T = en ? {
     on: 'Get roasted daily', onSub: 'Noon & 8 PM',
@@ -10,14 +11,22 @@
     denied: 'Notifications are blocked. Allow them for this site in your phone or browser settings.',
     ios: 'On iPhone, open this page in Safari, tap Share, then "Add to Home Screen". Open the app from there to turn this on.',
     unsupported: "This browser can't get notifications. Open this page in Chrome or Safari.",
-    failed: "That didn't work. Check your connection and try again."
+    failed: "That didn't work. Check your connection and try again.",
+    askTitle: 'Slack off,<br>get roasted.', askText: 'Two notifications a day, noon and 8 PM. We know if you skipped.',
+    askYes: 'Bring it on', askNo: "I'm scared. Not now.", askClose: 'Got it',
+    iosTitle: 'Get roasted<br>when you slack.',
+    iosText: '1. Open this page in Safari<br>2. Tap Share, then "Add to Home Screen"<br>3. Open the app from the new icon'
   } : {
     on: '煽り通知を受け取る', onSub: '昼12時・夜8時',
     active: '煽り通知 ON（昼12時・夜8時）', stop: '止める',
     denied: '通知がブロックされています。スマホかブラウザの設定で、このサイトの通知を許可してください。',
     ios: 'iPhoneはSafariでこのページを開き、共有ボタンから「ホーム画面に追加」。追加したアイコンから開くとONにできます。',
     unsupported: 'このブラウザは通知に対応していません。ChromeかSafariで開いてください。',
-    failed: 'うまくいきませんでした。電波を確認して、もう一度押してください。'
+    failed: 'うまくいきませんでした。電波を確認して、もう一度押してください。',
+    askTitle: 'サボったら、<br>煽る。', askText: '昼12時と夜8時に通知を送ります。<wbr>やってないと、バレます。',
+    askYes: '通知を許可する', askNo: '怖いからやめとく', askClose: 'わかった',
+    iosTitle: 'サボったら、<br>通知で煽る。',
+    iosText: '1. Safariでこのページを開く<br>2. 共有ボタンから「ホーム画面に追加」<br>3. 追加したアイコンから開く'
   };
 
   const box = document.getElementById('notify');
@@ -59,22 +68,64 @@
     set(ON_KEY, '1');
   }
 
-  btn.addEventListener('click', async () => {
-    say('');
-    if (!supported) return say(isIOS ? T.ios : T.unsupported);
-    btn.disabled = true;
+  // 許可をもらって登録する。うまくいけば ''、だめなら画面に出す文を返す
+  async function turnOn() {
+    if (!supported) return isIOS ? T.ios : T.unsupported;
     try {
       const permission = await Notification.requestPermission();
-      if (permission === 'denied') return say(T.denied);
-      if (permission !== 'granted') return;
+      if (permission === 'denied') return T.denied;
+      if (permission !== 'granted') return '';
       await subscribe();
       render(true);
+      return '';
     } catch (e) {
-      say(T.failed);
-    } finally {
-      btn.disabled = false;
+      return T.failed;
     }
+  }
+  btn.addEventListener('click', async () => {
+    say('');
+    btn.disabled = true;
+    say(await turnOn());
+    btn.disabled = false;
   });
+
+  // アプリを開いたとき、まだ答えていない人に一度だけ聞く。
+  // 許可の画面はタップしないと出せない（iPhoneなどの決まり）ので、ボタンを置く
+  window.askNotify = () => {
+    if (get(ASKED_KEY) === '1' || get(ON_KEY) === '1') return;
+    if (supported ? Notification.permission === 'denied' : !isIOS) return;
+    const onboard = document.getElementById('onboard');
+    const step = document.createElement('div');
+    step.innerHTML = '<h1></h1><p role="status"></p><button class="primary next" type="button"></button><button class="quiet" type="button"></button>';
+    const [title, text, yes, no] = step.children;
+    title.innerHTML = supported ? T.askTitle : T.iosTitle;
+    text.innerHTML = supported ? T.askText : T.iosText;
+    yes.textContent = supported ? T.askYes : T.askClose;
+    no.textContent = T.askNo;
+    no.style.marginTop = '8px';
+    no.hidden = !supported;
+    const close = () => {
+      set(ASKED_KEY, '1');
+      step.remove();
+      onboard.classList.remove('show');
+    };
+    no.onclick = close;
+    yes.onclick = !supported ? close : async () => {
+      yes.disabled = true;
+      const problem = await turnOn();
+      yes.disabled = false;
+      if (!problem) return close();
+      text.textContent = problem;
+      if (problem === T.denied) {
+        yes.textContent = T.askClose;
+        yes.onclick = close;
+        no.hidden = true;
+      }
+    };
+    for (const el of onboard.children) el.style.display = 'none';
+    onboard.append(step);
+    onboard.classList.add('show');
+  };
 
   active.querySelector('button').addEventListener('click', async () => {
     say('');
