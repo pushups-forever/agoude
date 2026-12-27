@@ -36,7 +36,7 @@ async function sendDue(config: { vapid_public: string; vapid_private: string }) 
         try {
           const res = await fetch(endpoint, {
             method: 'POST',
-            headers: { Authorization: await auth(new URL(endpoint).origin), TTL: '10800', Urgency: 'high', 'Content-Length': '0' },
+            headers: { Authorization: await auth(new URL(endpoint).origin), TTL: '10800', Urgency: 'high' },
             signal: AbortSignal.timeout(10_000),
           })
           const text = await res.text()

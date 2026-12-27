@@ -1,7 +1,7 @@
 // 毎日の通知のON/OFF。日本語版と英語版で共用。
 (() => {
-  const SERVER = '__SERVER__';
-  const VAPID_PUBLIC_KEY = 'BD7EusfyC5AWfX6ld4nI9Apuudaawd-qL_5-UHMDtCvL0oz9m58_LtDH7QZXJSo-vi2INiRwpkM1zJhJOtPquk4';
+  const SERVER = 'https://uoxlpsekjptygzngjmhn.supabase.co/functions/v1/push';
+  const VAPID_PUBLIC_KEY = 'BE9aFzYkxbCN_CV_Sgt6Qs9jjG1Wi5oPedNDTi_7MDgqvsiehtKUOXsAzE1wnkeNj1JHE6Y981irEQKqXs71BEU';
   const ON_KEY = 'pushup-notify';     // '1' = 利用者がONにした
   const en = document.documentElement.lang === 'en';
   const T = en ? {

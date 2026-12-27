@@ -17,6 +17,9 @@ create table public.push_config (
 -- ポリシーなしのRLS = Edge Function（service role）以外からは読み書きできない
 alter table public.push_subscribers enable row level security;
 alter table public.push_config enable row level security;
+revoke all on public.push_subscribers, public.push_config from anon, authenticated;
+grant select, insert, update, delete on public.push_subscribers to service_role;
+grant select on public.push_config to service_role;
 
 create function public.save_subscriber(p_endpoint text, p_tz text) returns void
 language plpgsql set search_path = '' as $$
