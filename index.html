@@ -251,6 +251,7 @@
   <button class="tab" data-view="train"><svg class="icon" viewBox="1 1 22 22" aria-hidden="true"><path d="M7 6v12M17 6v12M3.5 9v6M20.5 9v6M7 12h10"/></svg>トレーニング</button>
 </nav>
 
+<script src="taunts.js"></script>
 <script>
 const countEl = document.getElementById('count');
 const msgEl = document.getElementById('msg');
@@ -279,24 +280,6 @@ function bestSet() {
 
 let view = 'home';
 let count = 0, touching = false, lastRep = 0, started = false, finished = false, audioCtx = null, prevBest = 0;
-
-const harsh = [
-  "そんなんで終わり？",
-  "アゴが浮いてるぞ",
-  "まだいけるだろ、甘えるな",
-  "それ腕立てじゃなくて\u200bただの前傾だろ",
-  "その程度で息切れか？",
-  "もっと沈めろ",
-  "床が恋しいのか？",
-  "情けない、もう一回",
-  "ほら、あと少しだろ"
-];
-const milestones = {
-  10: "やっと本気出てきたな",
-  20: "悪くない。でも止まるな",
-  30: "ここからが本番だ",
-  50: "お前にしてはやるじゃん。でもまだ終わらせない"
-};
 
 // 音（iPhoneでも鳴るように、スタート操作の中で準備する）
 function ensureAudio() {
@@ -331,7 +314,7 @@ function rep() {
   if (!log[k] || !log[k].length) log[k] = [0];
   log[k][log[k].length - 1]++;
   saveLog();
-  msgEl.textContent = milestones[count] || harsh[Math.floor(Math.random() * harsh.length)];
+  msgEl.textContent = Taunts.rep({ count, today: sum(log[k]), goal, best: prevBest });
   if (navigator.vibrate) navigator.vibrate(30); // Androidのみ対応
   beep();
   countEl.classList.remove('flash');
@@ -391,9 +374,7 @@ finishBtn.addEventListener('click', () => {
   document.documentElement.classList.remove('running');
   finishBtn.style.display = 'none';
   afterEl.style.display = 'flex';
-  if (count === 0) msgEl.textContent = '0回で終わりか。何もしてないだろ';
-  else if (count > prevBest) msgEl.textContent = `${count}回。自己ベスト更新だ。次はそれを超えろ`;
-  else msgEl.textContent = `${count}回で終わりか。情けないな、明日はもっとやれ`;
+  msgEl.textContent = Taunts.end(count, prevBest);
 });
 document.getElementById('gohome').addEventListener('click', () => show('home'));
 
