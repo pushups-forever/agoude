@@ -4,7 +4,7 @@
 const Voice = (() => {
   const en = document.documentElement.lang === 'en';
   const READY = !en; // 英語は声を選び直している間、出さない
-  const VERSION = 3; // 声を作り直したら上げる
+  const VERSION = 4; // 声を作り直したら上げる
   const base = document.currentScript.src;
   const btn = document.getElementById('voice');
   const label = btn.querySelector('span');

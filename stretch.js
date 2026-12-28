@@ -44,7 +44,7 @@ const Stretch = (() => {
   const bestOf = (m, way) => Math.max(0, ...Object.values(days[m]).map(d => d[way] || 0));
   function save(sum) {
     const k = fmt(new Date()), old = days[move][k] || {}, day = { ...sum };
-    for (const way in MOVES[move].ways) day[way] = Math.max(sum[way], old[way] || 0);
+    for (const way in MOVES[move].ways) day[way] = sum[way] === null && !old[way] ? null : Math.max(sum[way] || 0, old[way] || 0); // null = まだ数えていない
     days[move][k] = day;
     try { localStorage.setItem('stretch-days', JSON.stringify(days)); } catch (e) {}
   }
@@ -113,8 +113,8 @@ const Stretch = (() => {
       }
       // 膝や順番の指示は、秒数のセリフより先に言う
       if (did.say && !(line && !did.urgent)) line = Taunts.stretch(move, did.say);
-      if (did.say === 'ENTER' || /^(SEEN|NEXT_)/.test(did.say)) beep(880);
-      if (/^(KNEE|BREAK|LOST)/.test(did.say)) beep(330);
+      if (did.say === 'ENTER' || /^(SEEN|NEXT_|KNEE_OK)/.test(did.say)) beep(880);
+      if (/^(KNEE|KNEE_EASY|BREAK|LOST)$/.test(did.say)) beep(330);
       talk(line, urgent);
     },
     end() {
@@ -137,7 +137,7 @@ const Stretch = (() => {
   }
   const about = (m, way) => m === 'kaikyaku' && way === 'front' ? '約' : ''; // 正面から見た前への角度は推定
   function reviewRows(d, m) {
-    const rows = Object.entries(MOVES[m].ways).map(([way, name]) => [`${name}に倒れた角度`, d[way] ? `${about(m, way)}${d[way]}°` : 'なし']);
+    const rows = Object.entries(MOVES[m].ways).map(([way, name]) => [`${name}に倒れた角度`, d[way] === null || d[way] === undefined ? 'なし' : d[way] < 3 ? '少しだけ' : `${about(m, way)}${d[way]}°`]);
     if (m === 'kaikyaku' && d.spread) rows.push(['脚の開き（目安）', `約${d.spread}°`]);
     if (m === 'zenkutsu' && d.sit !== null) rows.push(['骨盤の起き方（目安）', d.sit < -20 ? '後ろに傾き気味' : '起きている']);
     rows.push(['膝', d.bent >= 4 ? `${d.bent}秒曲がっていた` : '伸びていた'], ['続けて伸ばせた', `最長${d.hold}秒`]);
@@ -162,7 +162,7 @@ const Stretch = (() => {
   }
   function renderHome() {
     depthEl.querySelectorAll('button').forEach(b => {
-      const m = b.dataset.move, day = days[m][Object.keys(days[m]).sort().at(-1)], ways = MOVES[m].main.filter(w => day && day[w]);
+      const m = b.dataset.move, day = days[m][Object.keys(days[m]).sort().at(-1)], ways = MOVES[m].main.filter(w => day && day[w] != null);
       b.setAttribute('aria-pressed', m === move);
       b.innerHTML = `<span>${MOVES[m].name}${m === 'kaikyaku' ? '（横）' : ''}</span><b>${ways.length ? Math.max(...ways.map(w => day[w])) + '°' : 'まだ'}</b><small>${ways.length ? 'ベスト ' + Math.max(...ways.map(w => bestOf(m, w))) + '°' : '測ってない'}</small>`;
     });
@@ -173,7 +173,7 @@ const Stretch = (() => {
     if (!latest) return;
     const [, m, d] = list.at(-1).split('-');
     growEl.innerHTML = `<h2>${MOVES[move].name}の伸び</h2>` + Object.entries(MOVES[move].ways).map(([way, name]) => {
-      const values = list.map(k => days[move][k][way]).filter(Boolean).slice(-30), diff = values.at(-1) - values[0];
+      const values = list.map(k => days[move][k][way]).filter(v => v != null).slice(-30), diff = values.at(-1) - values[0];
       if (!values.length) return `<div class="way"><span>${name}</span><small>まだ測ってない</small></div>`;
       return `<div class="way" role="img" aria-label="${name}に${values.at(-1)}度。最初は${values[0]}度"><span>${name}</span>${spark(values)}<b>${about(move, way)}${values.at(-1)}°</b><small>${values.length < 2 ? 'これが最初' : `最初${values[0]}°から<br>${diff > 0 ? '+' + diff : diff}°`}</small></div>`;
     }).join('') + `<h3>${+m}/${+d}の振り返り</h3><dl>${reviewRows(latest, move)}</dl><p><b>次はここ</b>${advice(latest, move)}</p>`;
