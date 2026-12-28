@@ -26,6 +26,8 @@ READ = {
     '{n}回で更新。次の敵は今日のお前だ': '記録更新。次の敵は、今日のお前だ',
     "{n} and you're done? Pathetic. Do better tomorrow.": "And you're done? Pathetic. Do better tomorrow.",
 }
+# 自動で付くアクセントが不自然なセリフは、読みとアクセントを手で決めてある（AquesTalk風記法: ' の前の音が高く、/ で区切る）
+ACCENT = json.loads((HERE / 'accent.json').read_text())
 def reading(key):
     return READ.get(key) or key.replace('{n}回。', '').replace('{n}. ', '')
 
@@ -40,25 +42,24 @@ def japanese(lines):
         with VoiceModelFile.open(str(PARTS / vvm)) as model:
             synth.load_voice_model(model)
     # 煽りは太く低い声、褒めるときだけやさしい声にして、落差を出す
-    GRUMPY, FIERY = 82, 81  # 青山龍星: 不機嫌 / 熱血
+    GRUMPY, PLAIN = 82, 13  # 青山龍星: 不機嫌 / ノーマル
     KIND = 39               # 玄野武宏: 喜び
     for line in lines:
         key = line['key']
         praise = line['tone'] == 'praise'
-        style = KIND if praise else GRUMPY if vary(key, 0, 1) < 0.75 else FIERY
-        q = synth.create_audio_query(reading(key), style)
+        style = KIND if praise else GRUMPY if vary(key, 0, 1) < 0.75 else PLAIN
+        q = synth.create_audio_query_from_kana(ACCENT[key], style) if key in ACCENT else synth.create_audio_query(reading(key), style)
         if praise:
-            q.speed_scale = vary(key, 0.95, 1.03)
-            q.pitch_scale = vary(key, -0.02, 0.02)
-            q.intonation_scale = vary(key, 1.0, 1.15)
+            q.speed_scale = vary(key, 0.98, 1.04)
+            q.pitch_scale = -0.03  # 喜びのままだと高くはしゃいで聞こえるので、少し落ち着かせる
+            q.intonation_scale = 1.0
         else:
-            q.speed_scale = vary(key, 1.02, 1.15)
-            q.pitch_scale = vary(key, -0.04, 0) - (0.03 if style == FIERY else 0)  # 熱血は高めなので下げる
-            q.intonation_scale = vary(key, 1.15, 1.4)
+            q.speed_scale = vary(key, 1.04, 1.12)
+            q.intonation_scale = vary(key, 1.0, 1.1)  # 元から低い声なので、高さはいじらない。抑揚も広げすぎると不自然になる
         q.pause_length_scale = 0.75
         q.pre_phoneme_length = 0.03
         q.post_phoneme_length = 0.08
-        yield key, synth.synthesis(q, style), '' if praise else 'bass=g=4:f=180,'
+        yield key, synth.synthesis(q, style), '' if praise else 'bass=g=2:f=180,'
 
 def english(lines):
     from kokoro_onnx import Kokoro
