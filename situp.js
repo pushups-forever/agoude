@@ -1,5 +1,5 @@
 // 腹筋モード。日本語版と英語版で共用。
-// スマホを膝に挟み、前面カメラに映る顔が上がったら1回と数える。映像はこの端末の中だけで処理し、保存も送信もしない。
+// スマホを膝に挟み、前面カメラに映る顔が上がったら1回と数える。映像はこの端末の中だけで処理し、送信しない。
 const Situp = (() => {
   const VENDOR = new URL('vendor/mediapipe/', document.currentScript.src).href;
   const READY_SEC = 5;   // スタートから数え始めるまで。この間に膝に挟んで寝る
@@ -11,7 +11,7 @@ const Situp = (() => {
     brand: 'Phone between your knees. Your face does the counting.',
     guide: '▼ Hold phone between knees ▼',
     idle: 'Hit Start. You get 5 seconds to lie down.',
-    note: 'Your camera tracks your face to count reps. Video stays on this phone and is never saved.',
+    note: 'Your camera tracks your face to count reps. Video never leaves this phone, and nothing is saved unless you save it.',
     loading: 'Starting the camera...',
     ready: 'Phone between your knees. Lie down.',
     go: 'Get your face over the line!',
@@ -24,7 +24,7 @@ const Situp = (() => {
     brand: '膝にスマホを挟む、顔で数える腹筋',
     guide: '▼ スマホを膝に挟み 顔に向ける ▼',
     idle: 'スタートを押したら\u200b5秒で寝ろ',
-    note: 'カメラで顔の動きを見て数えます。映像はこのスマホの中だけで使い、保存も送信もしません。',
+    note: 'カメラで顔の動きを見て数えます。映像はこのスマホの中だけで使い、送信しません。画像が残るのは、自分で保存したときだけです。',
     loading: 'カメラを起動中…',
     ready: '膝に挟んで、\u200b寝ろ',
     go: '顔を線の上まで\u200b上げろ',
@@ -111,12 +111,15 @@ const Situp = (() => {
   function findFace(det, now) {
     const vw = video.videoWidth, vh = video.videoHeight;
     let best = null;
-    for (const d of det.detectForVideo(video, now).detections) if (!best || d.boundingBox.width > best.width) best = d.boundingBox;
+    for (const d of det.detectForVideo(video, now).detections) if (!best || d.boundingBox.width > best.boundingBox.width) best = d;
     if (!best) return null;
+    const box = best.boundingBox;
     const W = video.clientWidth, H = video.clientHeight, scale = Math.max(W / vw, H / vh);
     return {
-      x: 0.5 - (best.originX + best.width / 2 - vw / 2) * scale / W,
-      y: 0.5 + (best.originY + best.height / 2 - vh / 2) * scale / H
+      x: 0.5 - (box.originX + box.width / 2 - vw / 2) * scale / W,
+      y: 0.5 + (box.originY + box.height / 2 - vh / 2) * scale / H,
+      box,
+      eyes: best.keypoints.slice(0, 2)
     };
   }
 
@@ -137,10 +140,14 @@ const Situp = (() => {
         dot.style.top = face.y * 100 + '%';
         if (counter.feed(1 - face.y, now)) {
           rep();
+          // 1回目は寝るまでの時間も入るので、きつさ0として扱う
+          FaceCard.take(video, face, lastRepAt === startedAt ? 0 : now - lastRepAt);
           lastRepAt = now;
           nagAt = now + REST_MS;
           document.documentElement.classList.add('up');
           setTimeout(() => document.documentElement.classList.remove('up'), 350);
+        } else {
+          FaceCard.follow(video, face);
         }
       }
       line.hidden = counter.line === null;
@@ -151,6 +158,7 @@ const Situp = (() => {
         const lost = now - counter.seenAt > (lastRepAt === startedAt ? 4000 : 9000);
         msgEl.textContent = lost ? T.noFace : Taunts.rest();
         beep(330);
+        Voice.say(msgEl.textContent);
       }
     };
     step();
@@ -165,6 +173,7 @@ const Situp = (() => {
     finishBtn.style.display = 'block';
     countEl.textContent = '';
     msgEl.textContent = T.loading;
+    Voice.say(T.ready, true); // iPhoneは、最初の声をタップの中で出さないと後から鳴らせない
     const loading = load();
     loading.catch(() => {}); // カメラ側が先に失敗しても、未処理のエラーにしない
     let failText = T.noCamera;
