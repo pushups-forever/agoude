@@ -3,7 +3,8 @@
 const Situp = (() => {
   const VENDOR = new URL('vendor/mediapipe/', document.currentScript.src).href;
   const READY_SEC = 5;   // スタートから数え始めるまで。この間に膝に挟んで寝る
-  const RISE = 0.18;     // 顔が画面の高さのこれだけ上がったら1回、同じだけ下がったら次へ
+  const RISE = 0.36;     // 顔が画面の高さのこれだけ上がったら1回。大きいほど赤い線が高くなる
+  const FALL = 0.18;     // 数えたあと、これだけ下がったら次へ
   const REST_MS = 5000;  // 寝たままこの時間たったら煽る
 
   const T = document.documentElement.lang === 'en' ? {
@@ -12,6 +13,7 @@ const Situp = (() => {
     loading: 'Starting the camera...',
     ready: 'Phone between your knees. Lie down.',
     go: 'Get your face over the line!',
+    short: 'Higher.',
     noFace: "Can't see your face. Tilt the phone toward it.",
     denied: "The camera is blocked. No camera, no counting. Allow it for this site in your phone or browser settings.",
     noCamera: "Can't open the camera. Close other apps using it and try again.",
@@ -22,6 +24,7 @@ const Situp = (() => {
     loading: 'カメラを起動中…',
     ready: '膝に挟んで、\u200b寝ろ',
     go: '顔を線の上まで\u200b上げろ',
+    short: 'もっと上がれ',
     noFace: '顔が映ってないぞ。\u200bスマホを顔に向けろ',
     denied: 'カメラが使えないと\u200b数えられない。\u200bスマホかブラウザの設定で\u200b許可しろ',
     noCamera: 'カメラを開けない。\u200bほかのアプリを閉じて\u200bもう一度押せ',
@@ -36,10 +39,12 @@ const Situp = (() => {
   // 顔の高さ（0 = 画面の下端、1 = 上端）の上がり下がりを数える。
   // 決まった高さではなく「一番下からどれだけ上がったか」で見るので、スマホの傾きが人によって違っても数えられる
   function makeCounter(startedAt) {
-    let low = null, high = 0, armed = true, over = 0, h = 0, seenAt = startedAt;
+    let low = null, high = 0, armed = true, over = 0, top = 0, h = 0, seenAt = startedAt;
     return {
       get line() { return armed && low !== null ? Math.min(low + RISE, 0.85) : null; },
       get seenAt() { return seenAt; },
+      // 前に聞かれてから、上がったのに線まで届かなかったか
+      fellShort() { const yes = armed && low !== null && top - low >= 0.15; top = 0; return yes; },
       // 1回と数えるときだけ true を返す
       feed(raw, now) {
         const gap = now - seenAt;
@@ -53,19 +58,21 @@ const Situp = (() => {
           h = raw;
           over = 0;
           // 下がる途中で見えなくなった＝寝た
-          if (!armed && high - prev >= 0.05) { armed = true; low = Math.min(h, prev - RISE); }
+          if (!armed && high - prev >= 0.05) { armed = true; low = Math.min(h, Math.max(0, prev - FALL)); }
         } else {
           h = (h + raw) / 2;
         }
         if (!armed) {
           high = Math.max(high, h);
-          if (h <= high - RISE) { armed = true; low = h; over = 0; }
+          if (h <= high - FALL) { armed = true; low = h; over = 0; }
           return false;
         }
         low = Math.min(low, h);
+        top = Math.max(top, h);
         over = h >= Math.min(low + RISE, 0.85) ? over + 1 : 0; // 1コマだけの誤検出では数えない
         if (over < 2) return false;
         armed = false;
+        top = 0;
         high = h;
         over = 0;
         return true;
@@ -151,7 +158,7 @@ const Situp = (() => {
         nagAt = now + REST_MS;
         // 寝ている間は顔が映らないこともあるので、長く見えないときだけ向きを直させる
         const lost = now - counter.seenAt > (lastRepAt === startedAt ? 4000 : 9000);
-        msgEl.textContent = lost ? T.noFace : Taunts.rest();
+        msgEl.textContent = counter.fellShort() ? T.short : lost ? T.noFace : Taunts.rest();
         beep(330);
         Voice.say(msgEl.textContent);
       }
