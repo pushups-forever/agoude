@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { isPushEndpoint, vapidHeader } from './lib.ts'
+import { isPushEndpoint, isTimes, vapidHeader } from './lib.ts'
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void }
 
@@ -41,7 +41,7 @@ async function sendDue(config: { vapid_public: string; vapid_private: string }) 
           })
           const text = await res.text()
           if (res.ok) sent++
-          else if (res.status === 404 || res.status === 410) gone.push(endpoint)
+          else if (res.status === 404 || res.status === 410 || text.includes('BadWebPushToken')) gone.push(endpoint)
           else { failed++; console.error('push', res.status, text.slice(0, 200)) }
         } catch (e) {
           failed++
@@ -77,7 +77,9 @@ Deno.serve(async req => {
     return reply(error ? 500 : 204)
   }
   if (typeof body.tz !== 'string' || body.tz.length > 64) return reply(400)
-  const { error } = await db.rpc('save_subscriber', { p_endpoint: body.endpoint, p_tz: body.tz })
+  // times がないのは、時刻を選べなかった頃の古い画面から
+  if (body.times != null && !isTimes(body.times)) return reply(400)
+  const { error } = await db.rpc('save_subscription', { p_endpoint: body.endpoint, p_tz: body.tz, p_times: body.times ?? null })
   if (error) console.error('save', error.message)
   return reply(error ? (error.code === '22023' ? 400 : 500) : 204)
 })

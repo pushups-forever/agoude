@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { isPushEndpoint, vapidHeader } from '../supabase/functions/push/lib.ts'
+import { isPushEndpoint, isTimes, vapidHeader } from '../supabase/functions/push/lib.ts'
 
 const sw = readFileSync(new URL('../../sw.js', import.meta.url), 'utf8')
 const { pickMessage, TEXT } = new Function('self', sw + ';return { pickMessage, TEXT }')({ addEventListener() {} })
@@ -27,6 +27,19 @@ test('昼と夜、昨日と今日で同じ文にならない', () => {
     assert.notEqual(pickMessage(s(d), at(d, 12)), pickMessage(s(d), at(d, 20)))
     assert.notEqual(pickMessage(s(d), at(d, 20)), pickMessage(s(d + 1), at(d + 1, 20)))
   }
+})
+
+test('時刻を変えても、1回目と2回目で同じ文にならない', () => {
+  for (const times of [[420, 540], [1320, 1080], [720, 1200]]) {
+    const s = { day: '2026-12-05', count: 0, goal: 30, lang: 'ja', times }
+    const [a, b] = times.map(t => pickMessage(s, new Date(2026, 11, 5, 0, t + 1)))
+    assert.notEqual(a, b)
+  }
+})
+
+test('時刻は15分きざみで1つか2つだけ受け付ける', () => {
+  for (const ok of [[720, 1200], [0], [1425, 15]]) assert.ok(isTimes(ok))
+  for (const bad of [[], [721], [1440], [-15], [0, 15, 30], ['720'], '720', [7.5]]) assert.equal(isTimes(bad), false)
 })
 
 test('本物の通知サービス以外は拒否する', () => {
