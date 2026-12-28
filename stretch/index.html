@@ -13,12 +13,12 @@
 <meta name="color-scheme" content="dark">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Stretch｜体が硬いほど煽られるストレッチアプリ</title>
-<meta name="description" content="スマホに顔を近づけるだけの、前屈と開脚。カメラが動きを見て、その場で煽ってくるストレッチアプリ。">
+<meta name="description" content="スマホを立てかけるだけの、前屈と開脚。カメラが全身を見て、膝の曲がりまでその場で煽ってくるストレッチアプリ。">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:site_name" content="Push-up / Sit-up / Stretch">
 <meta property="og:title" content="Stretch｜体が硬いほど煽られるストレッチアプリ">
-<meta property="og:description" content="スマホに顔を近づけるだけの、前屈と開脚。カメラが動きを見て、その場で煽ってくるストレッチアプリ。">
+<meta property="og:description" content="スマホを立てかけるだけの、前屈と開脚。カメラが全身を見て、膝の曲がりまでその場で煽ってくるストレッチアプリ。">
 <meta property="og:url" content="https://pushups-forever.github.io/agoude/stretch/">
 <meta property="og:image" content="https://pushups-forever.github.io/agoude/stretch/og.png">
 <meta property="og:image:width" content="1200">
@@ -49,7 +49,7 @@
   </div>
   <div id="ob-how" style="display:none">
     <h1>使い方</h1>
-    <p>1. スマホを足に挟んで座る<wbr>（開脚は両足の間に立てる）<br>2. 画面を見たまま、ゆっくり前に倒れる<br>3. 顔が近づいている間、秒数を数えます<br><br>痛くなる手前で止めて、反動はつけない。<wbr>腰や脚を痛めている人はやめておこう。</p>
+    <p>1. スマホを床に立てかける<wbr>（壁かペットボトルでOK）<br>2. 2m離れて座る<wbr>（前屈は横向き、開脚は正面向き）<br>3. 声のとおりに、ゆっくり倒れる<br><br>膝の曲がりも見ています。痛くなる手前で止めて、反動はつけない。<wbr>腰や脚を痛めている人はやめておこう。</p>
     <button class="primary next" id="howdone">はじめる</button>
     <div class="dots"><span></span><span class="on"></span></div>
   </div>
@@ -57,20 +57,17 @@
 <div id="splash"><div><p>昨日の自分を、<br>一回でも超えろ。</p></div></div>
 
 <video id="cam" playsinline muted></video>
-<div id="camring" hidden></div>
-<div id="camdot" hidden></div>
-<div id="meter" hidden>スマホまで約<b></b>cm<small></small></div>
+<canvas id="skel"></canvas>
+<div id="meter" hidden><span></span><b></b><small></small></div>
 
 <div id="train" class="view">
-  <div id="guide">▼ スマホを足に挟み 顔に向ける ▼</div>
+  <div id="guide">▼ 床に立てかけて 2m離れる ▼</div>
   <div id="msg">アゴをつけろ</div>
   <div id="count">0</div>
   <div id="situp-how">
-    <svg data-move="zenkutsu" viewBox="0 0 275 152" role="img" aria-label="足に挟んだスマホに顔を近づける前屈">
-      <defs><linearGradient id="glow2" x1="1" y1="0" x2="0" y2="0"><stop stop-color="#ff4b3e" stop-opacity="0.6"/><stop offset="1" stop-color="#ff4b3e" stop-opacity="0"/></linearGradient></defs>
-      <path d="M231 76L236 118L166 84L166 32Z" fill="url(#glow2)"/>
+    <svg data-move="zenkutsu" viewBox="0 0 275 176" role="img" aria-label="離して立てかけたスマホの前で、横向きに座って前に倒れる前屈">
+      <defs><linearGradient id="glow2" x1="0" y1="1" x2="0" y2="0"><stop stop-color="#ff4b3e" stop-opacity="0.6"/><stop offset="1" stop-color="#ff4b3e" stop-opacity="0"/></linearGradient></defs>
       <g data-part="far-leg"><path d="M70 112C100 104 130 108 152 112C176 110 198 113 214 117C219 112 221 103 225 96C228 92 235 93 235 98C235 108 233 122 230 132C229 136 226 138 222 138L80 138Z" fill="#fff" stroke="#0b0b10" stroke-width="3.4" paint-order="stroke" transform="translate(9 -3)"/></g>
-<g data-part="phone"><rect x="230" y="70" width="9" height="50" rx="3.2" fill="#ff4b3e" transform="rotate(7 234 118)"/></g>
 <g data-part="leg"><path d="M60 112C92 102 126 106 150 112C174 110 196 113 212 117C216 112 217 104 220 97C223 92 230 93 230 99C230 110 229 122 226 132C225 136 222 138 218 138L64 138Z" fill="#fff" stroke="#0b0b10" stroke-width="3.4" paint-order="stroke"/></g>
 <g data-part="body">
 <path d="M46.2 46.6L43.7 45.9L42.9 46.8C42.4 47.2 42 47.7 42 47.8C42 48.2 39.5 51.7 38.7 52.4C36 54.9 34.3 54.7 28 51C25 49.3 24.4 49 24.1 49.5C23.9 49.8 22.3 50.5 21.8 50.5C21.3 50.5 20 49.2 20 48.7C20 48.5 19.8 48.1 19.7 47.9C19.5 47.6 19.2 46.9 19 46.4C18.8 45.9 18.5 45.2 18.3 44.8C18.2 44.4 18 44 18 43.9C18 43.5 16.6 42 14.5 40.3C8.5 35.5 6.5 27.8 9.6 21.8C9.8 21.4 10 20.9 10 20.7C10 19.9 13 15.4 14.7 13.8C24.2 4.4 37.2 7.1 44.5 19.9C48.2 26.4 53 28.4 59.5 26.1L66 45Z" fill="#fff" transform="translate(120 66) rotate(-48) scale(-.86 .86) translate(-56 -36)"/>
@@ -79,8 +76,10 @@
 <path d="M104 63C110 56 121 57 125 64L118 74L106 74Z" fill="#fff"/>
 </g>
       <rect y="138" width="275" height="3" rx="1.5" fill="#4a4a56"/>
+<path d="M125 122L163 122L250 20L38 20Z" fill="url(#glow2)" opacity=".45"/>
+<g data-part="phone" transform="translate(144 172) scale(1.05)"><rect x="-18" y="-49" width="36" height="49" rx="5" fill="#ff4b3e" stroke="#0b0b10" stroke-width="3.4" paint-order="stroke"/><path d="M-4 -42h8v6c4 3 6 5 6 9v24c0 2-1 3-3 3h-14c-2 0-3-1-3-3v-24c0-4 2-6 6-9z" fill="#8e8e9c" stroke="#0b0b10" stroke-width="3" paint-order="stroke"/></g>
     </svg>
-    <svg data-move="kaikyaku" viewBox="0 0 275 152" role="img" aria-label="脚を開いて、前に立てたスマホに顔を近づける開脚"><defs><linearGradient id="glow3" x1="0" y1="1" x2="0" y2="0"><stop stop-color="#ff4b3e" stop-opacity="0.6"/><stop offset="1" stop-color="#ff4b3e" stop-opacity="0"/></linearGradient></defs>
+    <svg data-move="kaikyaku" viewBox="0 0 275 176" role="img" aria-label="離して立てかけたスマホに向かって脚を開く開脚"><defs><linearGradient id="glow3" x1="0" y1="1" x2="0" y2="0"><stop stop-color="#ff4b3e" stop-opacity="0.6"/><stop offset="1" stop-color="#ff4b3e" stop-opacity="0"/></linearGradient></defs>
 <g data-part="legs"><path d="M118 98C96 102 62 110 34 117C30 108 25 98 18 97C11 97 11 106 13 113C15 121 17 128 21 133C24 137 30 138 36 137C66 135 100 134 126 130L137 118L148 130C174 134 208 135 238 137C244 138 250 137 253 133C257 128 259 121 261 113C263 106 263 97 256 97C249 98 244 108 240 117C212 110 178 102 156 98Z" fill="#fff"/></g>
 <g data-part="body">
 <path d="M137 50C152 50 170 56 177 68C184 82 180 104 170 118C160 126 114 126 104 118C94 104 90 82 97 68C104 56 122 50 137 50Z" fill="#fff" stroke="#0b0b10" stroke-width="3.4" paint-order="stroke"/>
@@ -88,11 +87,12 @@
 <path d="M171 62C182 66 190 82 196 98C200 108 204 116 208 122C211 128 204 133 199 129C188 120 178 104 168 90Z" fill="#fff" stroke="#0b0b10" stroke-width="3.4" paint-order="stroke"/>
 <path transform="translate(137 76) scale(.86) translate(-137 -76)" d="M137 22C151 22 160 32 160 46C160 62 150 76 137 76C124 76 114 62 114 46C114 32 123 22 137 22Z" fill="#fff" stroke="#0b0b10" stroke-width="3.4" paint-order="stroke"/>
 </g>
-<path d="M126 98L148 98L160 62L114 62Z" fill="url(#glow3)"/>
-<g data-part="phone"><rect x="124" y="96" width="26" height="43" rx="4" fill="#ff4b3e" stroke="#0b0b10" stroke-width="3.4" paint-order="stroke"/></g>
-<rect y="138" width="275" height="3" rx="1.5" fill="#4a4a56"/></svg>
+<rect y="138" width="275" height="3" rx="1.5" fill="#4a4a56"/>
+<path d="M118 122L156 122L250 20L24 20Z" fill="url(#glow3)" opacity=".45"/>
+<g data-part="phone" transform="translate(137 172) scale(1.05)"><rect x="-18" y="-49" width="36" height="49" rx="5" fill="#ff4b3e" stroke="#0b0b10" stroke-width="3.4" paint-order="stroke"/><path d="M-4 -42h8v6c4 3 6 5 6 9v24c0 2-1 3-3 3h-14c-2 0-3-1-3-3v-24c0-4 2-6 6-9z" fill="#8e8e9c" stroke="#0b0b10" stroke-width="3" paint-order="stroke"/></g></svg>
     <p></p>
   </div>
+  <div id="review" hidden></div>
   <div id="result" hidden>
     <div class="pair"></div>
     <p role="status"></p>
@@ -125,13 +125,11 @@
   <section id="lead">
     <div id="brand">
       <h1>Stretch</h1>
-      <p>スマホに顔を近づける、前屈と開脚</p>
+      <p>全身を見られる、前屈と開脚</p>
     </div>
-    <svg id="figure" viewBox="0 0 275 152" role="img" aria-label="足に挟んだスマホに顔を近づける前屈">
-      <defs><linearGradient id="glow" x1="1" y1="0" x2="0" y2="0"><stop stop-color="#ff4b3e" stop-opacity="0.6"/><stop offset="1" stop-color="#ff4b3e" stop-opacity="0"/></linearGradient></defs>
-      <path d="M231 76L236 118L166 84L166 32Z" fill="url(#glow)"/>
+    <svg id="figure" viewBox="0 0 275 176" role="img" aria-label="離して立てかけたスマホの前で、横向きに座って前に倒れる前屈">
+      <defs><linearGradient id="glow" x1="0" y1="1" x2="0" y2="0"><stop stop-color="#ff4b3e" stop-opacity="0.6"/><stop offset="1" stop-color="#ff4b3e" stop-opacity="0"/></linearGradient></defs>
       <g data-part="far-leg"><path d="M70 112C100 104 130 108 152 112C176 110 198 113 214 117C219 112 221 103 225 96C228 92 235 93 235 98C235 108 233 122 230 132C229 136 226 138 222 138L80 138Z" fill="#fff" stroke="#0b0b10" stroke-width="3.4" paint-order="stroke" transform="translate(9 -3)"/></g>
-<g data-part="phone"><rect x="230" y="70" width="9" height="50" rx="3.2" fill="#ff4b3e" transform="rotate(7 234 118)"/></g>
 <g data-part="leg"><path d="M60 112C92 102 126 106 150 112C174 110 196 113 212 117C216 112 217 104 220 97C223 92 230 93 230 99C230 110 229 122 226 132C225 136 222 138 218 138L64 138Z" fill="#fff" stroke="#0b0b10" stroke-width="3.4" paint-order="stroke"/></g>
 <g data-part="body">
 <path d="M46.2 46.6L43.7 45.9L42.9 46.8C42.4 47.2 42 47.7 42 47.8C42 48.2 39.5 51.7 38.7 52.4C36 54.9 34.3 54.7 28 51C25 49.3 24.4 49 24.1 49.5C23.9 49.8 22.3 50.5 21.8 50.5C21.3 50.5 20 49.2 20 48.7C20 48.5 19.8 48.1 19.7 47.9C19.5 47.6 19.2 46.9 19 46.4C18.8 45.9 18.5 45.2 18.3 44.8C18.2 44.4 18 44 18 43.9C18 43.5 16.6 42 14.5 40.3C8.5 35.5 6.5 27.8 9.6 21.8C9.8 21.4 10 20.9 10 20.7C10 19.9 13 15.4 14.7 13.8C24.2 4.4 37.2 7.1 44.5 19.9C48.2 26.4 53 28.4 59.5 26.1L66 45Z" fill="#fff" transform="translate(120 66) rotate(-48) scale(-.86 .86) translate(-56 -36)"/>
@@ -140,6 +138,8 @@
 <path d="M104 63C110 56 121 57 125 64L118 74L106 74Z" fill="#fff"/>
 </g>
       <rect y="138" width="275" height="3" rx="1.5" fill="#4a4a56"/>
+<path d="M125 122L163 122L250 20L38 20Z" fill="url(#glow)" opacity=".45"/>
+<g data-part="phone" transform="translate(144 172) scale(1.05)"><rect x="-18" y="-49" width="36" height="49" rx="5" fill="#ff4b3e" stroke="#0b0b10" stroke-width="3.4" paint-order="stroke"/><path d="M-4 -42h8v6c4 3 6 5 6 9v24c0 2-1 3-3 3h-14c-2 0-3-1-3-3v-24c0-4 2-6 6-9z" fill="#8e8e9c" stroke="#0b0b10" stroke-width="3" paint-order="stroke"/></g>
     </svg>
     <p id="tagline">読んでる暇あるなら<wbr>早くトレーニング押せ</p>
     <button id="gotrain" class="primary"><svg class="icon" viewBox="1 1 22 22" aria-hidden="true"><path d="M7 6v12M17 6v12M3.5 9v6M20.5 9v6M7 12h10"/></svg>トレーニングへ</button>
@@ -151,6 +151,7 @@
     <div id="goalbar"><i></i></div>
     <p id="today-msg"></p>
     <div id="depth"><button type="button" data-move="zenkutsu"></button><button type="button" data-move="kaikyaku"></button><p></p></div>
+    <div id="grow" hidden></div>
     <div id="plan"><span id="goalpill"></span><button id="goalchange" class="quiet">目標を変える</button></div>
     <div id="notify" hidden>
       <button id="notify-on" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg><b></b><small></small></button>
@@ -183,7 +184,8 @@
 
 <script src="../coach.js?v=2"></script>
 <script src="../taunts.js?v=5"></script>
-<script src="../facecam.js"></script>
+<script src="../posture.js"></script>
+<script src="../bodycam.js"></script>
 <script src="../growth.js"></script>
 <script src="../stretch.js"></script>
 <script src="../voice.js?v=6"></script>

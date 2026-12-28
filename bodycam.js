@@ -1,7 +1,6 @@
-// 前面カメラで顔を追う部分。今はストレッチアプリだけが使う（腹筋アプリは situp.js の中に同じ仕組みを持っている）。映像はこの端末の中だけで処理し、送信しない。
-// text(名前): 画面と声の文 / readySec: スタートから数え始めるまでの秒数
-// begin(now): 数え始めるとき / frame(face, now): 新しい映像が来るたび（顔が映っていなければ null） / end(): 止めたとき
-const FaceCam = (() => {
+// 前面カメラで全身の関節を追う部分。ストレッチアプリが使う。映像はこの端末の中だけで処理し、送信しない。
+// text(名前): 画面と声の文 / begin(now): カメラが動き始めたとき / frame(body, now): 体を調べ終わるたび（映っていなければ null。形は posture.js の read） / end(): 止めたとき
+const BodyCam = (() => {
   const VENDOR = new URL('vendor/mediapipe/', document.currentScript.src).href;
   const STALL_MS = 2500; // 映像がこれだけ止まったら、カメラを開き直す
   const video = document.getElementById('cam');
@@ -9,16 +8,16 @@ const FaceCam = (() => {
   let detector = null;
   function load() {
     if (!detector) {
-      detector = import(VENDOR + 'vision_bundle.mjs').then(m => m.FaceDetector.createFromOptions(
+      detector = import(VENDOR + 'vision_bundle.mjs').then(m => m.PoseLandmarker.createFromOptions(
         { wasmLoaderPath: VENDOR + 'vision_wasm_internal.js', wasmBinaryPath: VENDOR + 'vision_wasm_internal.wasm' },
-        { baseOptions: { modelAssetPath: VENDOR + 'blaze_face_short_range.tflite', delegate: 'CPU' }, runningMode: 'VIDEO', minDetectionConfidence: 0.5 }
+        { baseOptions: { modelAssetPath: VENDOR + 'pose_landmarker_full.task', delegate: 'CPU' }, runningMode: 'VIDEO', numPoses: 1 }
       ));
       detector.catch(() => { detector = null; }); // 次に押したときに読み直す
     }
     return detector;
   }
 
-  function create({ text, readySec, begin, frame: onFrame, end }) {
+  function create({ text, begin, frame: onFrame, end }) {
     // run: 今動いている1セット。止めたら null。待っている間に止められた処理は、run が変わったことで気づく
     let run = null, stream = null;
 
@@ -36,25 +35,8 @@ const FaceCam = (() => {
       await video.play().catch(() => {});
     }
 
-    // 一番大きく映っている顔の中心を、画面の左上を 0、右下を 1 とした位置で返す（映像は画面いっぱいに切り抜き、左右反転）
-    function findFace(det, now) {
-      const vw = video.videoWidth, vh = video.videoHeight;
-      let best = null;
-      for (const d of det.detectForVideo(video, now).detections) if (!best || d.boundingBox.width > best.boundingBox.width) best = d;
-      if (!best) return null;
-      const box = best.boundingBox;
-      const W = video.clientWidth, H = video.clientHeight, scale = Math.max(W / vw, H / vh);
-      return {
-        w: box.width * scale,
-        x: 0.5 - (box.originX + box.width / 2 - vw / 2) * scale / W,
-        y: 0.5 + (box.originY + box.height / 2 - vh / 2) * scale / H,
-        box,
-        eyes: best.keypoints.slice(0, 2)
-      };
-    }
-
     function track(mine, det) {
-      let frame = -1, frameAt = performance.now(), reviving = false;
+      let frame = -1, frameAt = performance.now(), reviving = false, nextAt = 0;
       begin(frameAt);
       // 着信やほかのアプリなどで映像が止まることがある。セットは続けたまま、カメラを開き直す
       const revive = async () => {
@@ -75,16 +57,19 @@ const FaceCam = (() => {
         }
         frame = video.currentTime;
         frameAt = now;
-        if (!det) return;
-        let face;
+        // 1回に時間がかかるので、続けて動かさずに間をあける（画面が固まり、スマホが熱くなるため）
+        if (!det || now < nextAt) return;
+        let body;
         try {
-          face = findFace(det, now);
-        } catch (e) { // 顔検出は一度失敗すると失敗し続けるので、作り直す
+          const found = det.detectForVideo(video, now);
+          body = found.landmarks[0] ? Posture.read(found.landmarks[0], found.worldLandmarks[0], video.videoWidth, video.videoHeight) : null;
+        } catch (e) { // 検出は一度失敗すると失敗し続けるので、作り直す
           det = detector = null;
           load().then(d => { det = d; }, () => { if (run === mine) msgEl.textContent = text('failed'); });
           return;
         }
-        onFrame(face, now);
+        nextAt = now + Math.max(80, (performance.now() - now) * 1.7);
+        onFrame(body, now);
       };
       step();
     }
@@ -99,7 +84,7 @@ const FaceCam = (() => {
       countEl.textContent = '';
       msgEl.textContent = text('loading');
       Voice.say(text('ready'), true);
-      keepAwake(); // 寝て準備している間に画面が消えると、カメラも止まる
+      keepAwake(); // 離れて準備している間に画面が消えると、カメラも止まる
       const loading = load();
       loading.catch(() => {}); // カメラ側が先に失敗しても、未処理のエラーにしない
       let failText = text('noCamera');
@@ -109,16 +94,9 @@ const FaceCam = (() => {
         failText = text('failed');
         const det = await loading;
         if (run !== mine) return;
-        msgEl.textContent = text('ready');
-        for (let s = readySec; s > 0; s--) {
-          countEl.textContent = s;
-          beep(440);
-          await new Promise(r => setTimeout(r, 1000));
-          if (run !== mine) return;
-        }
         mine.preparing = false;
         onGo();
-        msgEl.textContent = text('go');
+        msgEl.textContent = text('ready');
         track(mine, det);
       } catch (e) {
         if (run !== mine) return;

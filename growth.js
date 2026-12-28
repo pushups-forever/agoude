@@ -1,4 +1,4 @@
-// ストレッチの写真の記録。種目ごとに、その日いちばん近づいた瞬間の写真を1日1枚残し、「最初」と「今」を並べる。
+// ストレッチの写真の記録。種目ごとに、その日いちばん深く倒れた瞬間の写真を1日1枚残し、「最初」と「今」を並べる。
 // 写真はこの端末の中（IndexedDB）にだけ置き、サーバーには送らない。残すかどうかは最初に本人に聞き、いつでも消せる。
 // 端末の外に出るのは、本人が保存・シェアを押したときだけ。
 const Growth = (() => {
@@ -35,8 +35,8 @@ const Growth = (() => {
   // ===== 撮る =====
   const shot = document.createElement('canvas');
   let taken = null;
-  // 画角は毎回同じにする（切り抜いて拡大すると、近づいたのがわからなくなる）
-  function take(video, face, cm, move) {
+  // 画角は毎回同じにする
+  function take(video, body, deg, move, drawBody) {
     const vw = video.videoWidth, vh = video.videoHeight, scale = Math.max(W / vw, H / vh);
     const x = (W - vw * scale) / 2, y = (H - vh * scale) / 2;
     shot.width = W;
@@ -44,20 +44,26 @@ const Growth = (() => {
     const g = shot.getContext('2d');
     g.setTransform(-1, 0, 0, 1, W, 0); // 画面で見ていたのと同じ左右反転
     g.drawImage(video, x, y, vw * scale, vh * scale);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    const at = p => ({ x: W - (p.x * scale + x), y: p.y * scale + y });
+    drawBody(g, body, at, 6, { torso: '#ff4b3e', leg: '#fff' });
     const day = fmt(new Date());
-    taken = { id: move + ' ' + day, move, day, cm, eyes: face.eyes.map(p => ({ x: 1 - (p.x * vw * scale + x) / W, y: (p.y * vh * scale + y) / H })) };
+    taken = { id: move + ' ' + day, move, day, deg, eyes: body.eyes.map(at).map(p => ({ x: p.x / W, y: p.y / H })) };
   }
 
   // ===== 並べる =====
-  const figure = (p, name) => `<figure><img src="${p.image}" alt=""><figcaption><span>${name} ${date(p.day)}</span><b>約${p.cm}cm</b></figcaption></figure>`;
+  const way = move => Stretch.MOVES[move].ways[Stretch.MOVES[move].photo];
+  const figure = (p, name) => `<figure><img src="${p.image}" alt=""><figcaption><span>${name} ${date(p.day)}</span><b>${way(p.move)}に${p.deg}°</b></figcaption></figure>`;
   function verdict(first, now) {
-    const diff = first.cm - now.cm;
-    if (Coach.gentle) return diff > 1 ? `最初より${diff}cm近づいたよ。顔が大きいのは成長の証だね` : diff < -1 ? '硬い日もあるよ。また少しずつ伸びよう' : '最初と同じくらい。続けると顔が大きくなるよ';
-    return diff > 1 ? `最初より${diff}cm近づいた。顔がでかいのは成長の証だ` : diff < -1 ? `最初より${-diff}cm遠い。体が元に戻ってるぞ` : 'まだほぼ同じ。続ければ顔がでかくなる';
+    const diff = now.deg - first.deg;
+    if (Coach.gentle) return diff > 2 ? `最初より${diff}度深く倒れてるよ。すごい` : diff < -2 ? '硬い日もあるよ。また少しずつ伸びよう' : '最初と同じくらい。続けると変わってくるよ';
+    return diff > 2 ? `最初より${diff}度深い。人間に近づいてきたな` : diff < -2 ? `最初より${-diff}度浅い。体が元に戻ってるぞ` : 'まだほぼ同じ。続ければ線が倒れてくる';
   }
 
   // セットが終わったとき
   async function offer() {
+    Stretch.review(count);
+    if (count) html.classList.add('result');
     if (!taken) return;
     picked = null; // ホームでは新しい写真を見せる
     const mine = { ...taken, image: shot.toDataURL('image/jpeg', 0.8) };
@@ -69,7 +75,7 @@ const Growth = (() => {
     const text = result.querySelector('p'), [yes, no] = result.querySelectorAll('button');
     const save = async () => {
       const old = list.find(p => p.day === mine.day);
-      if (old && old.cm <= mine.cm) return true; // 1日1枚。近いほうを残す
+      if (old && old.deg >= mine.deg) return true; // 1日1枚。深いほうを残す
       try {
         await store('readwrite', s => s.put(mine));
         if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
@@ -99,6 +105,7 @@ const Growth = (() => {
     taken = null;
     shot.width = shot.width; // 撮った写真も消す
     result.hidden = true;
+    Stretch.hideReview();
     result.querySelector('.pair').innerHTML = '';
     html.classList.remove('result', 'asking');
     closeCard();
@@ -112,12 +119,12 @@ const Growth = (() => {
     const move = Stretch.getMove();
     photos = await all(move);
     if (move !== Stretch.getMove()) return; // 待っている間に種目が変わった
-    home.querySelector('h2').textContent = `${Stretch.MOVES[move].name}の最初と今`;
+    home.querySelector('h2').textContent = `${Stretch.MOVES[move].name}の写真、最初と今`;
     const now = photos.find(p => p.day === picked) || photos.at(-1);
     picked = now ? now.day : null;
     const first = photos[0];
     home.querySelector('.pair').innerHTML = !now ? '' : (now === first ? '' : figure(first, '最初')) + figure(now, now === photos.at(-1) && now.day === fmt(new Date()) ? '今日' : '');
-    home.querySelector('p').textContent = !now ? (get() === '0' ? '写真は残さない設定です。' : 'トレーニングすると、一番近づいた瞬間の写真がここに並びます。')
+    home.querySelector('p').textContent = !now ? (get() === '0' ? '写真は残さない設定です。' : 'トレーニングすると、一番深く倒れた瞬間の写真がここに並びます。')
       : photos.length === 1 ? 'これが1枚目。次の写真から見比べられる' : now === first ? 'これが最初の写真。下から選ぶと見比べられる' : verdict(first, now);
     strip.innerHTML = photos.length < 2 ? '' : photos.map(p => `<button type="button" data-day="${p.day}" aria-pressed="${p === now}"><img src="${p.image}" alt=""><span>${date(p.day)}</span></button>`).join('');
     const on = strip.querySelector('[aria-pressed="true"]');
@@ -171,13 +178,13 @@ const Growth = (() => {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     font(60);
-    g.fillText(`${Stretch.MOVES[Stretch.getMove()].name}：顔がでかい＝柔らかい`, CW / 2, 78);
+    g.fillText(`${Stretch.MOVES[Stretch.getMove()].name}、最初と今`, CW / 2, 78);
     [first, now].forEach((p, i) => {
       const w = 492, h = 656, x = i ? 558 : 30, y = 180;
       g.drawImage(images[i], x, y, w, h);
       if (hideEyes) {
         const [a, b] = p.eyes.map(e => ({ x: x + e.x * w, y: y + e.y * h }));
-        const d = Math.max(Math.hypot(b.x - a.x, b.y - a.y), 20);
+        const d = Math.max(Math.hypot(b.x - a.x, b.y - a.y), 26);
         g.save();
         g.beginPath();
         g.rect(x, y, w, h);
@@ -190,17 +197,17 @@ const Growth = (() => {
       }
       g.fillStyle = i ? '#ff4b3e' : '#fff';
       font(44);
-      g.fillText(`${i ? '' : '最初 '}${date(p.day)}　約${p.cm}cm`, x + w / 2, 880);
+      g.fillText(`${i ? '' : '最初 '}${date(p.day)}　${way(p.move)}に${p.deg}°`, x + w / 2, 880);
     });
-    const diff = first.cm - now.cm;
+    const diff = now.deg - first.deg;
     g.fillStyle = '#fff';
     font(48);
-    g.fillText(diff > 1 ? 'スマホまでの距離' : 'まだ硬い', CW / 2, 975);
+    g.fillText(diff > 2 ? '倒せる角度が' : 'まだ硬い', CW / 2, 975);
     g.fillStyle = '#ff4b3e';
     g.font = '210px "Anton Num", Impact, sans-serif';
     const text = String(Math.abs(diff)), nw = g.measureText(text).width;
     font(76);
-    const unit = diff >= 0 ? 'cm 縮んだ' : 'cm 遠のいた', uw = g.measureText(unit).width;
+    const unit = diff >= 0 ? '度 深くなった' : '度 浅くなった', uw = g.measureText(unit).width;
     g.textAlign = 'left';
     g.textBaseline = 'alphabetic';
     g.fillText(unit, (CW - nw - uw - 24) / 2 + nw + 24, 1215);

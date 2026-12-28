@@ -31,7 +31,7 @@ add(['もっと上がれ', 'Higher.'], 'taunt', ['situp']);
 const each = (S, f) => Object.entries(S).forEach(([name, list]) => (name === 'AT' ? Object.values(list) : list).forEach(line => f(name, line)));
 each(T.STRETCH, (name, p) => add(p, ['PRAISE', 'BREAK', 'RECORD', 'GOAL', 'END_BEST'].includes(name) ? 'praise' : 'taunt', ['stretch']));
 Object.values(T.STRETCH_MOVES).forEach(S => each(S, (name, p) => add(p, name === 'PRAISE' ? 'praise' : 'taunt', ['stretch'])));
-['足に挟んで、座れ', '前に立てて、脚を開け', '画面を見たまま、ゆっくり前に倒れろ', '顔が映ってないぞ。画面を少し上に向けろ'].forEach(line => add([line], 'taunt', ['stretch']));
+['離れて、横向きに座れ', '離れて、こっちを向いて脚を開け'].forEach(line => add([line], 'taunt', ['stretch']));
 add(['覚悟しろ。うるさいぞ', "Get ready. I'm loud."], 'taunt', [...both, 'stretch']);
 // 優しいコーチ。セリフは coach.js と、app.js・situp.js の GENTLE にある
 const G = vm.runInNewContext(fs.readFileSync(path.join(root, 'coach.js'), 'utf8') + ';Gentle', { document: { documentElement: { lang: 'ja', dataset: {} } }, localStorage: { getItem: () => null } });
@@ -46,7 +46,7 @@ for (const mode of ['pushup', 'situp']) {
 kind([...G.END_ZERO, ...G.END, ...G.END_BEST, G.ALMOST_GOAL, G.GOAL, G.BEST, G.HELLO], ['pushup-gentle', 'situp-gentle']);
 each(G.stretch, (name, line) => kind([line], ['stretch-gentle']));
 Object.values(G.stretchMoves).forEach(S => each(S, (name, line) => kind([line], ['stretch-gentle'])));
-kind([G.HELLO, '足に挟んで、ゆっくり座ってね', '前に立てて、ゆっくり脚を開いてね', '画面を見たまま、ゆっくり前に倒れてみよう', '顔が見えないよ。画面を少し上に向けてね'], ['stretch-gentle']);
+kind([G.HELLO, '離れて、横向きに座ってね', '離れて、こっちを向いて脚を開いてね'], ['stretch-gentle']);
 kind([...G.REST, '膝に挟んで、ゆっくり寝てね', 'あとちょっとで線に届くよ', '顔が見えないよ。スマホを顔に向けてね'], ['situp-gentle']);
 kind(['アゴをつけてね'], ['pushup-gentle']);
 console.log(JSON.stringify({ ja: [...out.ja.values()], en: [...out.en.values()] }));

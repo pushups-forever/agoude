@@ -2,16 +2,25 @@
 [data-app="stretch"].idle #count { display: none; }
 [data-app="stretch"].idle:not(.running) #situp-how { display: flex; }
 
-/* セット中: 白い丸（顔）が赤い点線の丸まで大きくなったら数え始める。数えている間は画面を赤くする */
+/* セット中: 体の線を重ね、数えている間は画面を赤くする。2m先から見えるように、角度は大きく出す */
 .camera #train > * { z-index: 2; }
-#camdot { border-width: 6px; margin: 0; transform: translate(-50%, -50%); }
-#camring { position: fixed; z-index: 1; pointer-events: none; transform: translate(-50%, -50%); border-radius: 50%; border: 5px dashed var(--red); }
-#meter { position: fixed; z-index: 2; top: calc(16px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); padding: 8px 20px 10px; border-radius: 16px; background: rgba(11,11,16,0.82); color: #fff; font-size: 18px; font-weight: 800; line-height: 1.2; white-space: nowrap; text-align: center; }
-#meter b { font-family: var(--num); font-weight: 400; font-size: 48px; margin: 0 4px; font-variant-numeric: tabular-nums; }
+#skel { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; display: none; }
+.camera #skel { display: block; }
+#meter { position: fixed; z-index: 2; top: calc(12px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); min-width: 250px; padding: 10px 20px 12px; border-radius: 20px; background: rgba(11,11,16,0.82); color: #fff; font-weight: 800; line-height: 1.2; white-space: nowrap; text-align: center; }
+#meter span { display: block; font-size: 22px; }
+#meter b { display: block; font-family: var(--num), "Hiragino Sans", "Noto Sans JP", sans-serif; font-weight: 400; font-size: 104px; line-height: 1.15; font-variant-numeric: tabular-nums; }
 #meter small { display: block; font-size: 14px; font-weight: 700; color: var(--sub); }
-#meter[hidden], #camring[hidden] { display: none; }
+#meter[hidden] { display: none; }
 .hold #cam { opacity: 0.55; }
 html.camera.hold { background: var(--red); }
+.camera #msg { font-size: min(30px, 7.3vw); }
+.camera #count { font-size: min(20vh, 36vw); }
+#cam { object-fit: contain; } /* 全身が入っているか、本人が見てわかるように切り抜かない */
+/* 終わったあとは、振り返りと写真が長くなるので縦に動かせるようにする */
+.result:not(.running) #train { overflow-y: auto; }
+.result:not(.running) #train, .result:not(.running) #train * { touch-action: pan-y; }
+.result:not(.running) #msg { min-height: 0; margin: 4px 0 14px; font-size: 24px; }
+.result:not(.running) #controls { margin-top: 16px; }
 .camera #count::after { content: "秒"; font: 800 26px/1 -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; margin: 0 0 0.9em 8px; }
 .camera #count:empty::after { content: none; }
 
@@ -21,7 +30,7 @@ html.camera.hold { background: var(--red); }
 .pair img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 12px; background: #23232c; }
 .pair figcaption { display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; font-size: 14px; color: var(--sub); }
 .pair figcaption b { font-size: 17px; color: #fff; }
-#result { flex: 1; min-height: 0; width: 100%; max-width: 440px; display: flex; flex-direction: column; justify-content: center; }
+#result { flex: none; margin-top: 16px; width: 100%; max-width: 440px; display: flex; flex-direction: column; justify-content: center; }
 #result .pair { flex: 0 1 auto; min-height: 0; }
 #result .pair img { max-height: 36vh; }
 #result p { margin: 10px 0 8px; font-size: 15px; font-weight: 700; line-height: 1.5; }
@@ -50,6 +59,24 @@ html.camera.hold { background: var(--red); }
 #growth small { display: block; margin-top: 4px; font-size: 12px; line-height: 1.5; text-align: center; color: #9a9aa6; }
 @media (min-width: 860px) { #growth { grid-column: 2; } #lead { grid-row: 1 / 4; } }
 
+/* 振り返り（セットのあとと、ホーム） */
+#review { width: 100%; max-width: 440px; }
+#review[hidden], #grow[hidden], #depth p[hidden] { display: none; }
+#review dl, #grow dl { display: grid; gap: 0 16px; }
+#review dl > div, #grow dl > div { display: flex; justify-content: space-between; align-items: baseline; padding: 5px 0; border-bottom: 1px solid #2c2c36; }
+#review dt, #grow dt { font-size: 14px; color: var(--sub); }
+#review dd, #grow dd { font-size: 17px; font-weight: 800; }
+#review p, #grow p { margin-top: 10px; padding: 10px 14px; border-radius: 12px; background: #2a2020; font-size: 15px; font-weight: 700; line-height: 1.5; text-align: left; }
+#review p b, #grow p b { display: block; color: var(--red); }
+#grow { margin-top: 12px; padding: 16px 14px; border-radius: 20px; background: var(--panel); }
+#grow h2 { font-size: 18px; font-weight: 900; }
+#grow h3 { margin: 14px 0 4px; font-size: 15px; font-weight: 900; }
+.way { display: flex; align-items: center; gap: 10px; min-height: 52px; }
+.way > span { font-size: 17px; font-weight: 900; }
+.way svg { flex: 1; min-width: 0; height: 44px; }
+.way b { min-width: 58px; font-size: 24px; font-weight: 900; text-align: right; font-variant-numeric: tabular-nums; }
+.way small { min-width: 66px; font-size: 12px; line-height: 1.4; color: var(--sub); }
+
 /* 種目の切り替え */
 #move { display: none; padding: 3px; border-radius: 14px; background: var(--panel); }
 .idle:not(.running) #move { display: flex; }
@@ -67,9 +94,5 @@ html.camera.hold { background: var(--red); }
   #situp-how svg { min-height: 90px; }
   #situp-how p { margin-top: 6px; font-size: 12px; line-height: 1.45; }
   #move button { min-height: 44px; }
-  .asking #after { position: absolute; }
-  .asking #controls { min-height: 0; }
-  #result .pair { flex-shrink: 0; }
-  #result .pair img { max-height: 27vh; }
 }
 @media (min-width: 860px) { #home.active { align-content: safe center; } }
