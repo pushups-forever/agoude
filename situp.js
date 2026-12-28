@@ -173,7 +173,7 @@ const Situp = (() => {
     finishBtn.style.display = 'block';
     countEl.textContent = '';
     msgEl.textContent = T.loading;
-    Voice.say(T.ready, true); // iPhoneは、最初の声をタップの中で出さないと後から鳴らせない
+    Voice.say(T.ready, true);
     const loading = load();
     loading.catch(() => {}); // カメラ側が先に失敗しても、未処理のエラーにしない
     let failText = T.noCamera;
