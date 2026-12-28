@@ -12,6 +12,8 @@ const FaceCard = (() => {
     save: '保存・シェア', next: '別の顔', show: '目線を外す', hide: '目線を入れる', close: '消して閉じる',
     note: 'まだどこにも保存していません。閉じると消えます。', failed: '保存できませんでした。もう一度押してください。', file: 'hidoi-kao.png'
   };
+  const GENTLE = { open: '今日の一番がんばった顔を見る', title: '今日の一番がんばった顔', file: 'ganbatta-kao.png' };
+  const words = key => (Coach.gentle && GENTLE[key]) || T[key];
   const URL_TEXT = 'pushups-forever.github.io/agoude/situp' + (en ? '/en' : '');
   const KEEP = 3;    // 候補として残す枚数
   const SIDE = 480;  // 切り抜いた顔の大きさ
@@ -21,7 +23,6 @@ const FaceCard = (() => {
   const canvas = box.querySelector('canvas');
   const [saveBtn, eyesBtn, nextBtn, closeBtn] = box.querySelectorAll('button');
   const note = box.querySelector('p');
-  openBtn.textContent = T.open;
   saveBtn.textContent = T.save;
   nextBtn.textContent = T.next;
   closeBtn.textContent = T.close;
@@ -82,7 +83,7 @@ const FaceCard = (() => {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     font(72);
-    g.fillText(T.title, W / 2, 78);
+    g.fillText(words('title'), W / 2, 78);
 
     const S = 760, x = (W - S) / 2, y = 190;
     g.imageSmoothingQuality = 'high';
@@ -153,14 +154,14 @@ const FaceCard = (() => {
   closeBtn.addEventListener('click', clear);
   saveBtn.addEventListener('click', async () => {
     if (!blob) return;
-    const file = new File([blob], T.file, { type: 'image/png' });
+    const file = new File([blob], words('file'), { type: 'image/png' });
     try {
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({ files: [file] });
       } else {
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = T.file;
+        a.download = words('file');
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 10000);
       }
@@ -169,5 +170,5 @@ const FaceCard = (() => {
     }
   });
 
-  return { take, follow, clear, offer() { openBtn.hidden = !shots.length; } };
+  return { take, follow, clear, offer() { openBtn.textContent = words('open'); openBtn.hidden = !shots.length; } };
 })();

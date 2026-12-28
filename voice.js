@@ -21,14 +21,14 @@ const Voice = (() => {
   }
   function render() {
     btn.setAttribute('aria-pressed', on());
-    label.textContent = en ? (on() ? 'Voice roasts: ON' : 'Voice roasts: OFF') : (on() ? '声で煽る：ON' : '声で煽る：OFF');
+    label.textContent = (en ? 'Voice roasts: ' : Coach.gentle ? '声で褒める：' : '声で煽る：') + (on() ? 'ON' : 'OFF');
   }
 
   // 1つのファイルに全部のセリフが入っている: 目次の長さ(4バイト) + 目次 { セリフ: [始まり, 長さ] } + mp3
   const packs = {};
   function load() {
     if (!on()) return null;
-    const name = mode;
+    const name = mode + (Coach.gentle ? '-gentle' : '');
     if (!packs[name]) {
       const url = new URL(`voices/${en ? 'en' : 'ja'}-${name}.bin?v=${VERSION}`, base);
       packs[name] = fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(buf => {
@@ -75,9 +75,11 @@ const Voice = (() => {
     try { localStorage.setItem(key(), next ? '1' : '0'); } catch (e) {}
     render();
     ensureAudio();
-    if (next) say(en ? "Get ready. I'm loud." : '覚悟しろ。うるさいぞ', true);
+    if (next) hello();
     else stop();
   });
+  // どんな声かわかるように、ONにしたときとコーチを変えたときに一言しゃべる
+  function hello() { say(en ? "Get ready. I'm loud." : Coach.gentle ? Gentle.HELLO.replaceAll('|', '') : '覚悟しろ。うるさいぞ', true); }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') stop(); });
-  return { say, stop, render, load };
+  return { say, stop, render, load, hello };
 })();

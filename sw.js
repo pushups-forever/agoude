@@ -23,6 +23,26 @@ const TEXT = {
       '{n}回か。明日は逃げるんでしょ？'
     ]
   },
+  // 優しいコーチを選んでいるとき（日本語版だけ）
+  gentle: {
+    zero: [
+      '今日、1回だけ一緒にやらない？',
+      'おつかれさま。気分転換に、1回どうかな。',
+      '待ってるよ。無理はしないでね。',
+      '1回できたら、今日はもう満点だよ。',
+      '布団に入る前に、ちょっとだけやってみる？'
+    ],
+    some: [
+      '{n}回もやったんだね。えらいよ。',
+      '今日は{n}回。もう1セットいけたら最高だね。',
+      '{n}回、ちゃんと見てたよ。いい調子。'
+    ],
+    goal: [
+      '{n}回。目標達成、おめでとう。',
+      '目標達成だよ。今日はゆっくり休んでね。',
+      '{n}回もできたね。胸を張って布団に入ろう。'
+    ]
+  },
   en: {
     zero: [
       'Still not doing it?',
@@ -51,9 +71,9 @@ function dayKey(d) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
-// state: アプリが保存した { day, count, goal, lang, times }
+// state: アプリが保存した { day, count, goal, gentle, lang, times }
 function pickMessage(state, now) {
-  const text = TEXT[state.lang === 'en' ? 'en' : 'ja'];
+  const text = TEXT[state.lang === 'en' ? 'en' : state.gentle ? 'gentle' : 'ja'];
   const n = state.day === dayKey(now) ? state.count : 0;
   const list = !n ? text.zero : state.goal && n >= state.goal ? text.goal : text.some;
   const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);

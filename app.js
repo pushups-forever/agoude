@@ -2,22 +2,34 @@
 // mode: 'pushup'（腕立て）か 'situp'（腹筋）。記録や設定はアプリごとに分けて、この名前を頭につけて保存する
 const mode = document.documentElement.dataset.app;
 const camera = mode === 'situp'; // 腹筋はカメラで数える
-const TEXT = document.documentElement.lang === 'en' ? {
-  idle: camera ? Situp.text.idle : 'Chin on the screen!',
+const STRICT = document.documentElement.lang === 'en' ? {
+  idle: 'Chin on the screen!',
   today: ' reps', none: '0 reps today. What are you doing?', short: 'Not enough yet. One more set.', done: 'Not bad. Do it again tomorrow.',
   total: (best, all) => `Best ${best} reps · Total ${all} reps`,
   goal: n => n + ' reps/day'
 } : {
-  idle: camera ? Situp.text.idle : 'アゴをつけろ',
+  idle: 'アゴをつけろ',
   today: '回', none: '今日はまだ0回か。何してんだ', short: 'まだ足りない。もう一セット', done: 'やるじゃん。明日も続けろ',
   total: (best, all) => `ベスト ${best}回 ・ 合計 ${all}回`,
   goal: n => (plan || 'マイ') + '計画　1日 ' + n + '回'
 };
+const GENTLE = {
+  ...STRICT,
+  idle: 'アゴをつけてね',
+  none: '今日はこれからだね。まずは1回、一緒にやろう', short: 'いい調子。もう1セットいけたら最高だね', done: '目標達成。今日のあなた、すごいよ',
+  tagline: '来てくれてありがとう。<wbr>今日も一緒にやろう', finish: '今日はここまで（終わり）'
+};
+// 今のコーチの言葉
+const text = key => (Coach.gentle ? GENTLE : STRICT)[key];
+const idleText = () => camera ? Situp.text('idle') : text('idle');
 
 const countEl = document.getElementById('count');
 const msgEl = document.getElementById('msg');
 const startBtn = document.getElementById('start');
 const finishBtn = document.getElementById('finish');
+const taglineEl = document.getElementById('tagline');
+STRICT.finish = finishBtn.textContent;
+STRICT.tagline = taglineEl.innerHTML;
 const newSetBtn = document.getElementById('newset');
 const afterEl = document.getElementById('after');
 const views = { train: document.getElementById('train'), home: document.getElementById('home') };
@@ -131,8 +143,8 @@ function beginSet() {
   startBtn.style.display = 'none';
   finishBtn.style.display = 'block';
   afterEl.style.display = 'none';
-  msgEl.textContent = TEXT.idle;
-  if (!camera) Voice.say(TEXT.idle, true);
+  msgEl.textContent = idleText();
+  if (!camera) Voice.say(idleText(), true);
   keepAwake();
 }
 
@@ -159,7 +171,7 @@ function resetTrain(message) {
   startBtn.style.display = '';
   finishBtn.style.display = afterEl.style.display = 'none';
   document.documentElement.classList.add('idle');
-  msgEl.textContent = message || TEXT.idle;
+  msgEl.textContent = message || idleText();
 }
 
 // 押してから待たせないように、顔検出と声を先に読んでおく
@@ -168,6 +180,25 @@ function preload() {
   const voice = Voice.load();
   if (voice) voice.catch(() => {});
 }
+// コーチを選ぶ（日本語版だけ。英語版には切り替えがない）
+const coachBtns = document.querySelectorAll('#coach button');
+function renderCoach() {
+  coachBtns.forEach(b => b.setAttribute('aria-pressed', (b.dataset.coach === 'gentle') === Coach.gentle));
+  finishBtn.textContent = text('finish');
+  taglineEl.innerHTML = text('tagline');
+  Voice.render();
+}
+coachBtns.forEach(b => b.addEventListener('click', () => {
+  const gentle = b.dataset.coach === 'gentle';
+  if (gentle === Coach.gentle) return;
+  Coach.gentle = gentle;
+  renderCoach();
+  msgEl.textContent = idleText();
+  ensureAudio();
+  preload();
+  Voice.hello();
+  if (window.syncPush) syncPush();
+}));
 document.getElementById('gohome').addEventListener('click', () => show('home'));
 
 // タブ切り替え
@@ -185,10 +216,10 @@ document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () =>
 function renderHome() {
   const todaySets = log[fmt(new Date())] || [];
   const t = sum(todaySets);
-  document.getElementById('today-total').innerHTML = `<b>${t}</b>${goal ? '/ ' + goal : ''}${TEXT.today}`;
+  document.getElementById('today-total').innerHTML = `<b>${t}</b>${goal ? '/ ' + goal : ''}${text('today')}`;
   document.querySelector('#goalbar i').style.width = (goal ? Math.min(100, t / goal * 100) : 0) + '%';
   document.getElementById('today-msg').textContent =
-    t === 0 ? TEXT.none : t < (goal || 30) ? TEXT.short : TEXT.done;
+    t === 0 ? text('none') : t < (goal || 30) ? text('short') : text('done');
 
   const chart = document.getElementById('chart');
   chart.innerHTML = '';
@@ -210,7 +241,7 @@ function renderHome() {
   });
 
   const all = Object.values(log).reduce((a, arr) => a + sum(arr), 0);
-  document.getElementById('total').textContent = TEXT.total(bestSet(), all);
+  document.getElementById('total').textContent = text('total')(bestSet(), all);
 }
 setTimeout(() => {
   const s = document.getElementById('splash');
@@ -232,7 +263,7 @@ try { plan = localStorage.getItem(PLAN_KEY) || ''; } catch (e) {}
 try { seen = localStorage.getItem(SEEN_KEY) === '1'; } catch (e) {}
 
 function renderGoalPill() {
-  document.getElementById('goalpill').textContent = goal ? TEXT.goal(goal) : '';
+  document.getElementById('goalpill').textContent = goal ? text('goal')(goal) : '';
 }
 function setDraft(n) {
   draftGoal = Math.min(500, Math.max(1, n));
@@ -267,7 +298,7 @@ document.getElementById('goalchange').addEventListener('click', () => {
 });
 setDraft(goal || 20);
 document.getElementById('planname').value = plan;
-Voice.render();
+renderCoach();
 resetTrain();
 renderGoalPill();
 renderHome();
