@@ -3,9 +3,6 @@
 const Situp = (() => {
   const VENDOR = new URL('vendor/mediapipe/', document.currentScript.src).href;
   const READY_SEC = 5;   // スタートから数え始めるまで。この間に膝に挟んで寝る
-  const RISE = 0.28;     // 顔が画面の高さのこれだけ上がったら1回。大きいほど赤い線が高くなる
-  const FALL = 0.18;     // 数えたあと、これだけ下がったら次へ
-  const LOST_MS = 600;   // 顔がこれだけ続けて映らなかったら、寝たとみなす（寝ると顔が映らない人が多い）
   const STALL_MS = 2500; // 映像がこれだけ止まったら、カメラを開き直す
   const REST_MS = 5000;  // 寝たままこの時間たったら煽る
 
@@ -50,50 +47,6 @@ const Situp = (() => {
   const video = document.getElementById('cam');
   const line = document.getElementById('camline');
   const dot = document.getElementById('camdot');
-
-  // 顔の高さ（0 = 画面の下端、1 = 上端）の上がり下がりを数える。
-  // 決まった高さではなく「一番下からどれだけ上がったか」で見るので、スマホの傾きが人によって違っても数えられる
-  function makeCounter(startedAt) {
-    let low = null, peak = 1, armed = true, over = 0, top = 0, best = 0, h = 0, seenAt = startedAt;
-    // 前の回で届いた高さより上には線を置かない（寝ている顔が映らないと low が高めになり、二度と届かなくなるため）
-    const goal = () => Math.min(low + RISE, peak - 0.06, 0.85);
-    return {
-      get line() { return armed && low !== null ? goal() : null; },
-      get seenAt() { return seenAt; },
-      // 前に聞かれてから、上がったのに線まで届かなかったか
-      fellShort() { const yes = armed && low !== null && top - low >= 0.15; top = 0; return yes; },
-      // 顔が映っていないコマでも毎回呼ぶ。しばらく映らなければ寝たとみなして、次の1回を待つ
-      tick(now) {
-        if (now - seenAt < LOST_MS) return;
-        // 起き上がったのに届かないまま寝たなら、次はその高さで届くように線を下げる
-        if (armed && best >= 0.4) peak = Math.min(peak, best);
-        best = 0;
-        low = armed && low !== null ? Math.min(low, 0.3) : 0.3;
-        armed = true;
-        over = 0;
-      },
-      // 1回と数えるときだけ true を返す
-      feed(raw, now) {
-        h = low === null || now - seenAt > 500 ? raw : (h + raw) / 2;
-        seenAt = now;
-        if (!armed) {
-          peak = Math.max(peak, h);
-          if (h <= peak - FALL) { armed = true; low = h; over = 0; }
-          return false;
-        }
-        low = low === null ? h : Math.min(low, h);
-        top = Math.max(top, h);
-        best = Math.max(best, h);
-        over = h >= goal() ? over + 1 : 0; // 1コマだけの誤検出では数えない
-        if (over < 2) return false;
-        armed = false;
-        top = best = 0;
-        peak = h;
-        over = 0;
-        return true;
-      }
-    };
-  }
 
   let detector = null;
   function load() {
@@ -149,6 +102,7 @@ const Situp = (() => {
       reviving = true;
       try { await openCamera(mine); } catch (e) { if (run === mine) msgEl.textContent = text('noCamera'); }
       frameAt = performance.now();
+      counter.skip(frameAt);
       reviving = false;
     };
     const step = () => {
@@ -162,6 +116,7 @@ const Situp = (() => {
         return;
       }
       frame = video.currentTime;
+      if (now - frameAt > 1000) counter.skip(now);
       frameAt = now;
       if (!det) return;
       let face;
@@ -172,7 +127,6 @@ const Situp = (() => {
         load().then(d => { det = d; }, () => { if (run === mine) msgEl.textContent = text('failed'); });
         return;
       }
-      counter.tick(now);
       dot.hidden = !face;
       if (face) {
         dot.style.left = face.x * 100 + '%';
@@ -188,6 +142,8 @@ const Situp = (() => {
         } else {
           FaceCard.follow(video, face);
         }
+      } else {
+        counter.miss(now);
       }
       line.hidden = counter.line === null;
       if (!line.hidden) line.style.top = (1 - counter.line) * 100 + '%';
@@ -256,5 +212,5 @@ const Situp = (() => {
     if (!stream) { const mine = run; openCamera(mine).catch(() => { if (run === mine) msgEl.textContent = text('noCamera'); }); }
   });
 
-  return { text, load, start, stop, makeCounter, get preparing() { return !!run && run.preparing; } };
+  return { text, load, start, stop, get preparing() { return !!run && run.preparing; } };
 })();
