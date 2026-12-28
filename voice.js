@@ -3,15 +3,18 @@
 // 腹筋は寝ていて画面が読めないので最初からON、腕立てはこれまで通り最初はOFF。
 const Voice = (() => {
   const en = document.documentElement.lang === 'en';
+  const READY = !en; // 英語は声を選び直している間、出さない
   const VERSION = 1; // 声を作り直したら上げる
   const base = document.currentScript.src;
   const btn = document.getElementById('voice');
   const label = btn.querySelector('span');
   const credit = document.getElementById('credit');
   const key = () => mode + '-voice';
-  credit.textContent = en ? 'Voice: Kokoro' : '声：VOICEVOX:玄野武宏';
+  credit.textContent = READY ? '声：VOICEVOX:玄野武宏' : '';
+  btn.hidden = !READY;
 
   function on() {
+    if (!READY) return false;
     let v = null;
     try { v = localStorage.getItem(key()); } catch (e) {}
     return v === null ? mode === 'situp' : v === '1';
