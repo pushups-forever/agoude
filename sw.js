@@ -51,14 +51,16 @@ function dayKey(d) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
-// state: アプリが保存した { day, count, goal, lang }
+// state: アプリが保存した { day, count, goal, lang, times }
 function pickMessage(state, now) {
   const text = TEXT[state.lang === 'en' ? 'en' : 'ja'];
   const n = state.day === dayKey(now) ? state.count : 0;
   const list = !n ? text.zero : state.goal && n >= state.goal ? text.goal : text.some;
   const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
-  const isNight = now.getHours() >= 16; // 昼の通知と夜の通知で同じ文にしない
-  return list[(day + (isNight ? 2 : 0)) % list.length].replace('{n}', n);
+  // 1回目の通知と2回目の通知で同じ文にしない
+  const second = Math.max(...(state.times || [720, 1200]));
+  const isSecond = now.getHours() * 60 + now.getMinutes() >= second;
+  return list[(day + (isSecond ? 2 : 0)) % list.length].replace('{n}', n);
 }
 
 async function readState() {

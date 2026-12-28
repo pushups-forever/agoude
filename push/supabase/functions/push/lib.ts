@@ -11,6 +11,12 @@ export function isPushEndpoint(value: unknown): value is string {
   }
 }
 
+// 0時からの分。15分きざみで1つか2つ
+export function isTimes(value: unknown): value is number[] {
+  return Array.isArray(value) && value.length >= 1 && value.length <= 2 &&
+    value.every(t => Number.isInteger(t) && t >= 0 && t < 1440 && t % 15 === 0)
+}
+
 const b64url = (data: Uint8Array | string) => {
   const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
