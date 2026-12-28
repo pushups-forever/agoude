@@ -33,7 +33,7 @@ const text = key => (Coach.gentle ? GENTLE : STRICT)[key];
 const idleText = () => camera ? coach.text('idle') : text('idle');
 
 // 目標の [最初の値, ＋−で動く量, 上限]
-const [GOAL_START, GOAL_STEP, GOAL_MAX] = stretch ? [60, 10, 600] : [20, 1, 500];
+const [GOAL_START, GOAL_STEP, GOAL_MAX] = stretch ? [90, 10, 600] : [20, 1, 500];
 
 const countEl = document.getElementById('count');
 const msgEl = document.getElementById('msg');

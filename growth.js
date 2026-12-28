@@ -33,12 +33,12 @@ const Growth = (() => {
   const all = move => store('readonly', s => s.getAll()).then(list => list.filter(p => p.move === move)).catch(() => []); // id が「種目 日付」なので日付順
 
   // ===== 撮る =====
-  const shot = document.createElement('canvas');
-  let taken = null;
+  const taken = {}; // 種目ごとの、今回いちばん深い瞬間 { shot: canvas, … }
   // 画角は毎回同じにする
   function take(video, body, deg, move, drawBody) {
     const vw = video.videoWidth, vh = video.videoHeight, scale = Math.max(W / vw, H / vh);
     const x = (W - vw * scale) / 2, y = (H - vh * scale) / 2;
+    const shot = taken[move] ? taken[move].shot : document.createElement('canvas');
     shot.width = W;
     shot.height = H;
     const g = shot.getContext('2d');
@@ -48,36 +48,35 @@ const Growth = (() => {
     const at = p => ({ x: W - (p.x * scale + x), y: p.y * scale + y });
     drawBody(g, body, at, 6, { torso: '#ff4b3e', leg: '#fff' });
     const day = fmt(new Date());
-    taken = { id: move + ' ' + day, move, day, deg, eyes: body.eyes.map(at).map(p => ({ x: p.x / W, y: p.y / H })) };
+    taken[move] = { shot, id: move + ' ' + day, move, day, deg, eyes: body.eyes.map(at).map(p => ({ x: p.x / W, y: p.y / H })) };
   }
 
   // ===== 並べる =====
   const way = move => Stretch.MOVES[move].ways[Stretch.MOVES[move].photo];
   const figure = (p, name) => `<figure><img src="${p.image}" alt=""><figcaption><span>${name} ${date(p.day)}</span><b>${way(p.move)}に${p.deg}°</b></figcaption></figure>`;
   function verdict(first, now) {
-    const diff = now.deg - first.deg;
-    if (Coach.gentle) return diff > 2 ? `最初より${diff}度深く倒れてるよ。すごい` : diff < -2 ? '硬い日もあるよ。また少しずつ伸びよう' : '最初と同じくらい。続けると変わってくるよ';
-    return diff > 2 ? `最初より${diff}度深い。人間に近づいてきたな` : diff < -2 ? `最初より${-diff}度浅い。体が元に戻ってるぞ` : 'まだほぼ同じ。続ければ線が倒れてくる';
+    const diff = now.deg - first.deg, E = Posture.MARGIN.side;
+    if (Coach.gentle) return diff >= E ? `最初より${diff}度深く倒れてるよ。すごい` : diff <= -E ? '硬い日もあるよ。また少しずつ伸びよう' : '最初と同じくらい。続けると変わってくるよ';
+    return diff >= E ? `最初より${diff}度深い。人間に近づいてきたな` : diff <= -E ? `最初より${-diff}度浅い。体が元に戻ってるぞ` : 'まだほぼ同じ。続ければ線が倒れてくる';
   }
 
   // セットが終わったとき
   async function offer() {
-    Stretch.review(count);
+    Stretch.review();
     if (count) html.classList.add('result');
-    if (!taken) return;
+    const shots = Object.values(taken).map(({ shot, ...p }) => ({ ...p, image: shot.toDataURL('image/jpeg', 0.8) }));
+    forget();
+    if (!shots.length) return;
     picked = null; // ホームでは新しい写真を見せる
-    const mine = { ...taken, image: shot.toDataURL('image/jpeg', 0.8) };
-    taken = null;
-    const list = await all(mine.move);
+    const lists = await Promise.all(shots.map(p => all(p.move)));
     if (!finished) return; // 待っている間に次へ進んだ
-    const first = list.find(p => p.day < mine.day);
-    result.querySelector('.pair').innerHTML = (first ? figure(first, '最初') : '') + figure(mine, '今日');
+    const firsts = shots.map((p, i) => lists[i].find(old => old.day < p.day));
+    result.querySelector('.pairs').innerHTML = shots.map((p, i) => `<div class="pair">${firsts[i] ? figure(firsts[i], '最初') : ''}${figure(p, '今日')}</div>`).join('');
     const text = result.querySelector('p'), [yes, no] = result.querySelectorAll('button');
     const save = async () => {
-      const old = list.find(p => p.day === mine.day);
-      if (old && old.deg >= mine.deg) return true; // 1日1枚。深いほうを残す
+      const news = shots.filter((p, i) => !lists[i].some(old => old.day === p.day && old.deg >= p.deg)); // 1日1枚。深いほうを残す
       try {
-        await store('readwrite', s => s.put(mine));
+        for (const p of news) await store('readwrite', s => s.put(p));
         if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
         return true;
       } catch (e) { return false; }
@@ -85,8 +84,9 @@ const Growth = (() => {
     const done = ok => {
       html.classList.remove('asking');
       yes.hidden = no.hidden = true;
-      text.textContent = !ok ? '写真を残せませんでした。スマホの空き容量を確認してください。'
-        : first ? verdict(first, mine) : 'これが1枚目。次からここに並ぶ';
+      text.innerHTML = !ok ? '写真を残せませんでした。スマホの空き容量を確認してください。'
+        : firsts.every(p => !p) ? 'これが1枚目。次からここに並ぶ'
+          : shots.map((p, i) => firsts[i] ? (shots.length > 1 ? Stretch.MOVES[p.move].name + '：' : '') + verdict(firsts[i], p) : '').filter(Boolean).join('<br>');
     };
     html.classList.add('result');
     result.hidden = false;
@@ -101,12 +101,15 @@ const Growth = (() => {
     }
   }
   const html = document.documentElement;
+  // 撮った写真を消す
+  function forget() {
+    for (const move in taken) { taken[move].shot.width = 0; delete taken[move]; }
+  }
   function clear() {
-    taken = null;
-    shot.width = shot.width; // 撮った写真も消す
+    forget();
     result.hidden = true;
     Stretch.hideReview();
-    result.querySelector('.pair').innerHTML = '';
+    result.querySelector('.pairs').innerHTML = '';
     html.classList.remove('result', 'asking');
     closeCard();
   }
@@ -202,7 +205,7 @@ const Growth = (() => {
     const diff = now.deg - first.deg;
     g.fillStyle = '#fff';
     font(48);
-    g.fillText(diff > 2 ? '倒せる角度が' : 'まだ硬い', CW / 2, 975);
+    g.fillText(diff >= Posture.MARGIN.side ? '倒せる角度が' : 'まだ硬い', CW / 2, 975);
     g.fillStyle = '#ff4b3e';
     g.font = '210px "Anton Num", Impact, sans-serif';
     const text = String(Math.abs(diff)), nw = g.measureText(text).width;

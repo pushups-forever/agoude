@@ -25,7 +25,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="../app.css?v=5">
-<link rel="stylesheet" href="../stretch.css?v=2">
+<link rel="stylesheet" href="../stretch.css?v=3">
 <script data-goatcounter="https://pushup.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
@@ -36,7 +36,7 @@
     <p>＋と−で、伸ばす秒数を決めよう。<br>あとから変えられます。</p>
     <div class="stepper">
       <button id="minus" type="button">−</button>
-      <span id="goalnum">60</span>
+      <span id="goalnum">90</span>
       <button id="plus" type="button">＋</button>
     </div>
     <div class="unit">秒 / 日</div>
@@ -49,7 +49,7 @@
   </div>
   <div id="ob-how" style="display:none">
     <h1>使い方</h1>
-    <p>1. スマホを床に立てかける<wbr>（壁かペットボトルでOK）<br>2. 2m離れて座る<wbr>（前屈は横向き、開脚は正面向き）<br>3. 声のとおりに、ゆっくり倒れる<br><br>膝の曲がりも見ています。痛くなる手前で止めて、反動はつけない。<wbr>腰や脚を痛めている人はやめておこう。</p>
+    <p>1. スマホを床に立てかける<wbr>（壁かペットボトルでOK）<br>2. 2m離れて座る<wbr>（前屈は横向き、開脚は正面向き）<br>3. 声のとおりに、ゆっくり倒れる<br>4. 休みも終わりも、声が教える<br><br>膝の曲がりも見ています。痛くなる手前で止めて、反動はつけない。<wbr>腰や脚を痛めている人はやめておこう。</p>
     <button class="primary next" id="howdone">はじめる</button>
     <div class="dots"><span></span><span class="on"></span></div>
   </div>
@@ -94,12 +94,12 @@
   </div>
   <div id="review" hidden></div>
   <div id="result" hidden>
-    <div class="pair"></div>
+    <div class="pairs"></div>
     <p role="status"></p>
     <div><button type="button">残す</button><button type="button">残さない</button></div>
   </div>
   <div id="controls">
-    <div id="move" role="group" aria-label="種目"><button type="button" data-move="zenkutsu">前屈</button><button type="button" data-move="kaikyaku">開脚</button></div>
+    <div id="move" role="group" aria-label="種目"><button type="button" data-course="both">両方<small>約6分</small></button><button type="button" data-course="zenkutsu">前屈<small>約2分</small></button><button type="button" data-course="kaikyaku">開脚<small>約4分</small></button></div>
     <div id="settings">
       <div id="coach" role="group" aria-label="コーチ"><button type="button" data-coach="strict">厳しい</button><button type="button" data-coach="gentle">優しい</button></div>
       <button id="voice" class="quiet" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10zM17 9a4 4 0 0 1 0 6"/></svg><span></span></button>
@@ -107,7 +107,7 @@
     <button id="start" class="primary">スタート</button>
     <button id="finish">もう無理（終わり）</button>
     <div id="after">
-      <button id="newset" class="primary">もう1セット</button>
+      <button id="newset" class="primary">もう1回</button>
       <button id="gohome" class="quiet">ホームへ</button>
     </div>
   </div>
@@ -174,7 +174,7 @@
   </section>
   <section id="history">
     <div id="chart"></div>
-    <div id="legend"><span><i style="background:#ff4b3e"></i>1セット目</span><span><i style="background:#ff8a75"></i>2セット目</span><span><i style="background:#ffb8a6"></i>3セット目</span><span><i style="background:#ffe0d6"></i>4セット目</span><span><i style="background:#8e8e9c"></i>5セット目</span></div>
+    <div id="legend"><span><i style="background:#ff4b3e"></i>1回目</span><span><i style="background:#ff8a75"></i>2回目</span><span><i style="background:#ffb8a6"></i>3回目</span><span><i style="background:#ffe0d6"></i>4回目</span><span><i style="background:#8e8e9c"></i>5回目</span></div>
     <div id="total"></div>
   </section>
   <p id="credit"></p>
@@ -185,14 +185,14 @@
   <button class="tab" data-view="train"><svg class="icon" viewBox="1 1 22 22" aria-hidden="true"><path d="M7 6v12M17 6v12M3.5 9v6M20.5 9v6M7 12h10"/></svg>トレーニング</button>
 </nav>
 
-<script src="../coach.js?v=3"></script>
-<script src="../taunts.js?v=6"></script>
-<script src="../posture.js?v=2"></script>
+<script src="../coach.js?v=4"></script>
+<script src="../taunts.js?v=7"></script>
+<script src="../posture.js?v=3"></script>
 <script src="../bodycam.js?v=2"></script>
-<script src="../growth.js?v=2"></script>
-<script src="../stretch.js?v=2"></script>
-<script src="../voice.js?v=7"></script>
-<script src="../app.js?v=3"></script>
+<script src="../growth.js?v=3"></script>
+<script src="../stretch.js?v=3"></script>
+<script src="../voice.js?v=8"></script>
+<script src="../app.js?v=4"></script>
 <script src="../notify.js?v=5"></script>
 </body>
 </html>
