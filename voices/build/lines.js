@@ -28,4 +28,17 @@ add(['膝に挟んで、寝ろ', 'Phone between your knees. Lie down.'], 'taunt'
 add(['顔が映ってないぞ。スマホを顔に向けろ', "Can't see your face. Tilt the phone toward it."], 'taunt', ['situp']);
 add(['もっと上がれ', 'Higher.'], 'taunt', ['situp']);
 add(['覚悟しろ。うるさいぞ', "Get ready. I'm loud."], 'taunt', both);
+// 優しいコーチ。セリフは coach.js と、app.js・situp.js の GENTLE にある
+const G = vm.runInNewContext(fs.readFileSync(path.join(root, 'coach.js'), 'utf8') + ';Gentle', { document: { documentElement: { lang: 'ja', dataset: {} } }, localStorage: { getItem: () => null } });
+const kind = (list, modes) => list.forEach(line => {
+  if (out.ja.has(line.replaceAll('|', '')) && out.ja.get(line.replaceAll('|', '')).tone !== 'praise') throw new Error('厳しいコーチと同じセリフ: ' + line);
+  add([line], 'praise', modes);
+});
+for (const mode of ['pushup', 'situp']) {
+  const L = G[mode];
+  kind([...L.ANY, ...L.EARLY, ...L.MIDDLE, ...L.LATE, ...Object.values(L.AT)], [mode + '-gentle']);
+}
+kind([...G.END_ZERO, ...G.END, ...G.END_BEST, G.ALMOST_GOAL, G.GOAL, G.BEST, G.HELLO], ['pushup-gentle', 'situp-gentle']);
+kind([...G.REST, '膝に挟んで、ゆっくり寝てね', 'あとちょっとで線に届くよ', '顔が見えないよ。スマホを顔に向けてね'], ['situp-gentle']);
+kind(['アゴをつけてね'], ['pushup-gentle']);
 console.log(JSON.stringify({ ja: [...out.ja.values()], en: [...out.en.values()] }));

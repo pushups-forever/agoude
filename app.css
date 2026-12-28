@@ -151,6 +151,13 @@ html.camera { background: #0b0b10; }
 html.camera.up { background: var(--red); }
 
 /* ===== 声のON/OFFと顔カード ===== */
+/* コーチの切り替えと声のON/OFFは、始める前だけ出す */
+#settings { display: none; align-items: center; justify-content: space-between; margin: 8px 0; white-space: nowrap; }
+.idle:not(.running) #settings { display: flex; }
+#settings #voice { padding: 0; gap: 6px; }
+#coach { display: flex; padding: 3px; border-radius: 14px; background: var(--panel); }
+#coach button { min-height: 44px; padding: 0 min(16px, 3.6vw); border-radius: 11px; font-size: 15px; font-weight: 700; color: var(--sub); }
+#coach button[aria-pressed="true"] { background: #fff; color: #111; }
 #voice { display: none; align-items: center; justify-content: center; gap: 8px; align-self: center; }
 .idle #voice:not([hidden]) { display: flex; }
 #voice[aria-pressed="true"] { color: #fff; }

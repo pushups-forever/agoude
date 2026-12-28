@@ -422,9 +422,9 @@ const Taunts = (() => {
   // 一通り出し切るまで同じセリフは出さない。出し切った直後も、同じものは続けない
   const left = new Map();
   let last = null;
-  function draw(list) {
+  function draw(list, usable = p => p[lang]) {
     let rest = left.get(list);
-    if (!rest || !rest.length) rest = list.filter(p => p[lang] && (p !== last || list.length === 1));
+    if (!rest || !rest.length) rest = list.filter(p => usable(p) && (p !== last || list.length === 1));
     last = rest.splice(Math.floor(Math.random() * rest.length), 1)[0];
     left.set(list, rest);
     return last;
@@ -439,9 +439,22 @@ const Taunts = (() => {
     return praiseAt > 0 && count >= praiseAt;
   }
 
+  // 優しいコーチ（セリフは coach.js）
+  const kind = (line, n) => line.replaceAll('|', '\u200b').replace('{n}', n);
+  const drawKind = list => draw(list, () => true);
+  function gentleRep({ mode, count, today, goal, best }) {
+    const lines = Gentle[mode];
+    if (goal && today === goal) return kind(Gentle.GOAL);
+    if (best && count === best + 1) return kind(Gentle.BEST);
+    if (goal && today === goal - 1) return kind(Gentle.ALMOST_GOAL);
+    if (lines.AT[count]) return kind(lines.AT[count]);
+    return kind(drawKind(Math.random() < 0.3 ? count <= 10 ? lines.EARLY : count <= 30 ? lines.MIDDLE : lines.LATE : lines.ANY));
+  }
+
   return {
     // mode: 'pushup' か 'situp' / count: このセットの回数 / today: 今日の合計 / goal: 1日の目標（未設定は0） / best: このセットより前の自己ベスト
     rep({ mode, count, today, goal, best }) {
+      if (Coach.gentle) return gentleRep({ mode, count, today, goal, best });
       const lines = LINES[mode];
       const praise = praiseTurn(count);
       if (goal && today === goal) return text(GOAL);
@@ -452,8 +465,9 @@ const Taunts = (() => {
       const stage = count <= 10 ? lines.EARLY : count <= 30 ? lines.MIDDLE : lines.LATE;
       return text(draw(Math.random() < 0.4 ? stage : lines.ANY));
     },
-    rest() { return text(draw(REST)); },
+    rest() { return Coach.gentle ? kind(drawKind(Gentle.REST)) : text(draw(REST)); },
     end(mode, count, best) {
+      if (Coach.gentle) return kind(drawKind(count === 0 ? Gentle.END_ZERO : count > best ? Gentle.END_BEST : Gentle.END), count);
       return text(draw(count === 0 ? LINES[mode].END_ZERO : count > best ? END_BEST : END), count);
     }
   };

@@ -1,6 +1,6 @@
 """セリフの声を作って voices/*.bin にまとめる。手順は README.md。
 
-使い方: python build.py <部品のフォルダ> <作業フォルダ> [ja|en]
+使い方: python build.py <部品のフォルダ> <作業フォルダ> [ja|en] [pushup|situp|pushup-gentle|situp-gentle ...]
 """
 import hashlib, io, json, struct, subprocess, sys, wave
 from concurrent.futures import ThreadPoolExecutor
@@ -8,7 +8,8 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 PARTS, WORK = Path(sys.argv[1]), Path(sys.argv[2])
-LANGS = sys.argv[3:] or ['ja', 'en']
+LANGS = sys.argv[3:4] or ['ja', 'en']
+PACKS = sys.argv[4:] or ['pushup', 'situp', 'pushup-gentle', 'situp-gentle']
 
 # 読み間違えるセリフは、声にするときだけ書き方を変える。回数（{n}）は声では言わない
 READ = {
@@ -81,6 +82,7 @@ def mp3(wav, tone):  # 動きながらでも聞こえるように、小さい音
 
 lines = json.loads(subprocess.run(['node', HERE / 'lines.js'], stdout=subprocess.PIPE, check=True).stdout)
 for lang in LANGS:
+    lines[lang] = [line for line in lines[lang] if set(line['modes']) & set(PACKS)]
     made = {}
     out = WORK / lang
     out.mkdir(parents=True, exist_ok=True)
@@ -91,7 +93,9 @@ for lang in LANGS:
         (out / f'{i:03}.mp3').write_bytes(made[key])
     (out / 'keys.json').write_text(json.dumps([[k, reading(k)] for k, _ in jobs], ensure_ascii=False))
     # 形式: 目次の長さ(4バイト) + 目次のJSON { セリフ: [始まり, 長さ] } + mp3 をつなげたもの
-    for mode in ['pushup', 'situp']:
+    for mode in PACKS:
+        if not any(mode in line['modes'] for line in lines[lang]):
+            continue
         index, body = {}, b''
         for line in lines[lang]:
             if mode in line['modes']:

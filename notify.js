@@ -184,7 +184,7 @@
       const d = new Date();
       const day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
       const sets = (JSON.parse(get(mode + '-log')) || {})[day] || [];
-      const state = { day, count: [].concat(sets).reduce((a, b) => a + b, 0), goal: parseInt(get(mode + '-goal')) || 0, lang: en ? 'en' : 'ja', times };
+      const state = { day, count: [].concat(sets).reduce((a, b) => a + b, 0), goal: parseInt(get(mode + '-goal')) || 0, gentle: Coach.gentle, lang: en ? 'en' : 'ja', times };
       await (await caches.open('pushup-state')).put(new URL('state', root), new Response(JSON.stringify(state)));
     } catch (e) {}
   };

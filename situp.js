@@ -9,7 +9,7 @@ const Situp = (() => {
   const STALL_MS = 2500; // 映像がこれだけ止まったら、カメラを開き直す
   const REST_MS = 5000;  // 寝たままこの時間たったら煽る
 
-  const T = document.documentElement.lang === 'en' ? {
+  const STRICT = document.documentElement.lang === 'en' ? {
     idle: 'Hit Start. You get 5 seconds to lie down.',
     note: 'Your camera tracks your face to count reps. Video never leaves this phone, and nothing is saved unless you save it.',
     loading: 'Starting the camera...',
@@ -33,7 +33,20 @@ const Situp = (() => {
     failed: '顔検出を読み込めない。\u200b電波を確認して\u200bもう一度押せ'
   };
 
-  document.querySelector('#situp-how p').textContent = T.note;
+  const GENTLE = {
+    ...STRICT,
+    idle: 'スタートを押したら\u200b5秒で寝てね',
+    ready: '膝に挟んで、\u200bゆっくり寝てね',
+    go: '顔を線の上まで\u200b上げてみよう',
+    short: 'あとちょっとで\u200b線に届くよ',
+    noFace: '顔が見えないよ。\u200bスマホを顔に向けてね',
+    denied: 'カメラが使えないと\u200b数えられないんだ。\u200bスマホかブラウザの設定で\u200b許可してね',
+    noCamera: 'カメラを開けないみたい。\u200bほかのアプリを閉じて\u200bもう一度押してね',
+    failed: '顔検出を読み込めないみたい。\u200b電波を確認して\u200bもう一度押してね'
+  };
+  const text = key => (Coach.gentle ? GENTLE : STRICT)[key];
+
+  document.querySelector('#situp-how p').textContent = STRICT.note;
   const video = document.getElementById('cam');
   const line = document.getElementById('camline');
   const dot = document.getElementById('camdot');
@@ -134,7 +147,7 @@ const Situp = (() => {
     // 着信やほかのアプリなどで映像が止まることがある。セットは続けたまま、カメラを開き直す
     const revive = async () => {
       reviving = true;
-      try { await openCamera(mine); } catch (e) { if (run === mine) msgEl.textContent = T.noCamera; }
+      try { await openCamera(mine); } catch (e) { if (run === mine) msgEl.textContent = text('noCamera'); }
       frameAt = performance.now();
       reviving = false;
     };
@@ -156,7 +169,7 @@ const Situp = (() => {
         face = findFace(det, now);
       } catch (e) { // 顔検出は一度失敗すると失敗し続けるので、作り直す
         det = detector = null;
-        load().then(d => { det = d; }, () => { if (run === mine) msgEl.textContent = T.failed; });
+        load().then(d => { det = d; }, () => { if (run === mine) msgEl.textContent = text('failed'); });
         return;
       }
       counter.tick(now);
@@ -182,7 +195,7 @@ const Situp = (() => {
         nagAt = now + REST_MS;
         // 寝ている間は顔が映らないこともあるので、長く見えないときだけ向きを直させる
         const lost = now - counter.seenAt > (lastRepAt === startedAt ? 4000 : 9000);
-        msgEl.textContent = counter.fellShort() ? T.short : lost ? T.noFace : Taunts.rest();
+        msgEl.textContent = counter.fellShort() ? text('short') : lost ? text('noFace') : Taunts.rest();
         beep(330);
         Voice.say(msgEl.textContent);
       }
@@ -198,19 +211,19 @@ const Situp = (() => {
     startBtn.style.display = afterEl.style.display = 'none';
     finishBtn.style.display = 'block';
     countEl.textContent = '';
-    msgEl.textContent = T.loading;
-    Voice.say(T.ready, true);
+    msgEl.textContent = text('loading');
+    Voice.say(text('ready'), true);
     keepAwake(); // 寝て準備している間に画面が消えると、カメラも止まる
     const loading = load();
     loading.catch(() => {}); // カメラ側が先に失敗しても、未処理のエラーにしない
-    let failText = T.noCamera;
+    let failText = text('noCamera');
     try {
       if (!navigator.mediaDevices) throw new Error('no camera');
       await openCamera(mine);
-      failText = T.failed;
+      failText = text('failed');
       const det = await loading;
       if (run !== mine) return;
-      msgEl.textContent = T.ready;
+      msgEl.textContent = text('ready');
       for (let s = READY_SEC; s > 0; s--) {
         countEl.textContent = s;
         beep(440);
@@ -219,12 +232,12 @@ const Situp = (() => {
       }
       mine.preparing = false;
       onGo();
-      msgEl.textContent = T.go;
+      msgEl.textContent = text('go');
       track(mine, det);
     } catch (e) {
       if (run !== mine) return;
       stop();
-      resetTrain(e.name === 'NotAllowedError' ? T.denied : failText);
+      resetTrain(e.name === 'NotAllowedError' ? text('denied') : failText);
     }
   }
 
@@ -240,8 +253,8 @@ const Situp = (() => {
     if (!run) return;
     if (document.visibilityState !== 'visible') { closeCamera(); return; }
     if (audioCtx && audioCtx.state !== 'running') audioCtx.resume().catch(() => {}); // iPhoneは中断後 'interrupted' になる
-    if (!stream) { const mine = run; openCamera(mine).catch(() => { if (run === mine) msgEl.textContent = T.noCamera; }); }
+    if (!stream) { const mine = run; openCamera(mine).catch(() => { if (run === mine) msgEl.textContent = text('noCamera'); }); }
   });
 
-  return { text: T, load, start, stop, makeCounter, get preparing() { return !!run && run.preparing; } };
+  return { text, load, start, stop, makeCounter, get preparing() { return !!run && run.preparing; } };
 })();

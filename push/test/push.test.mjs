@@ -8,9 +8,9 @@ const { pickMessage, TEXT } = new Function('self', sw + ';return { pickMessage, 
 const at = (d, h) => new Date(2026, 11, d, h)
 
 test('回数に合わせた文面になる', () => {
-  for (const lang of ['ja', 'en']) for (let d = 1; d <= 28; d++) for (const h of [12, 20]) {
+  for (const lang of ['ja', 'en', 'gentle']) for (let d = 1; d <= 28; d++) for (const h of [12, 20]) {
     const day = `2026-12-${String(d).padStart(2, '0')}`
-    const pick = (count, goal, on = day) => pickMessage({ day: on, count, goal, lang }, at(d, h))
+    const pick = (count, goal, on = day) => pickMessage({ day: on, count, goal, lang: lang === 'en' ? 'en' : 'ja', gentle: lang === 'gentle' }, at(d, h))
     const from = (list, n) => list.map(t => t.replace('{n}', n))
     assert.ok(TEXT[lang].zero.includes(pick(0, 30)))
     assert.ok(TEXT[lang].zero.includes(pick(12, 30, '2026-11-30')), '前日の回数は数えない')
@@ -22,8 +22,8 @@ test('回数に合わせた文面になる', () => {
 })
 
 test('昼と夜、昨日と今日で同じ文にならない', () => {
-  for (const count of [0, 12, 30]) for (let d = 1; d <= 28; d++) {
-    const s = x => ({ day: `2026-12-${String(x).padStart(2, '0')}`, count, goal: 30, lang: 'ja' })
+  for (const gentle of [false, true]) for (const count of [0, 12, 30]) for (let d = 1; d <= 28; d++) {
+    const s = x => ({ day: `2026-12-${String(x).padStart(2, '0')}`, count, goal: 30, gentle, lang: 'ja' })
     assert.notEqual(pickMessage(s(d), at(d, 12)), pickMessage(s(d), at(d, 20)))
     assert.notEqual(pickMessage(s(d), at(d, 20)), pickMessage(s(d + 1), at(d + 1, 20)))
   }
