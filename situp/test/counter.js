@@ -15,6 +15,7 @@ function makeCounter(startedAt, log = () => {}) {
   let down = true;        // 寝たと確かめたか
   let low = null;         // 寝ている間に見えた、一番低い高さ。null = 寝た顔をまだ見ていない
   let peak = null;        // 前の回で起きた高さ
+  let base = 0;           // 前の回で上がり始めた高さ
   let from = null;        // 続けて見えている間の、一番低い高さ
   let fellAt = 0, lost = false;
   let raws = [], h = null, seenAt = startedAt, repAt = -Infinity, foundAt = 0, last = null, over = 0, top = 0, best = 0;
@@ -33,6 +34,8 @@ function makeCounter(startedAt, log = () => {}) {
     }
     best = 0;
   }
+  // 上で顔が揺れただけで「寝た」としないように、大きく上がった人ほど大きく下がるまで待つ
+  const fall = share => (peak - base) * share;
   function lie(now, why) { down = true; fellAt = 0; over = 0; top = 0; log(now, '寝た', why); }
 
   return {
@@ -52,7 +55,7 @@ function makeCounter(startedAt, log = () => {}) {
         fellAt = 0;
         missed(now);
         log(now, '見失った', '高さ' + (h === null ? '-' : h.toFixed(2)));
-        if (!down && Math.min(h, last) <= peak - 0.04) { low = null; lie(now, '下がる途中で見えなくなった'); }
+        if (!down && Math.min(h, last) <= peak - Math.max(0.04, fall(0.25))) { low = null; lie(now, '下がる途中で見えなくなった'); }
       }
       if (!down && away >= AWAY_MS) { low = null; lie(now, '長く見えなかった'); }
     },
@@ -75,7 +78,7 @@ function makeCounter(startedAt, log = () => {}) {
 
       if (!down) {
         peak = Math.max(peak, h);
-        if (h > peak - FALL) { fellAt = 0; return null; }
+        if (h > peak - Math.max(FALL, fall(0.5))) { fellAt = 0; return null; }
         if (!fellAt) fellAt = now;
         if (now - fellAt < DOWN_MS) return null;
         low = h;
@@ -95,6 +98,7 @@ function makeCounter(startedAt, log = () => {}) {
       down = false;
       repAt = now;
       peak = h;
+      base = low === null ? from : Math.min(low, from);
       over = best = 0;
       const why = `高さ${from.toFixed(2)}から${h.toFixed(2)}へ動いた`;
       log(now, '1回', why);
