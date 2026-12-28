@@ -3,7 +3,7 @@
 const Situp = (() => {
   const VENDOR = new URL('vendor/mediapipe/', document.currentScript.src).href;
   const READY_SEC = 5;   // スタートから数え始めるまで。この間に膝に挟んで寝る
-  const RISE = 0.36;     // 顔が画面の高さのこれだけ上がったら1回。大きいほど赤い線が高くなる
+  const RISE = 0.28;     // 顔が画面の高さのこれだけ上がったら1回。大きいほど赤い線が高くなる
   const FALL = 0.18;     // 数えたあと、これだけ下がったら次へ
   const REST_MS = 5000;  // 寝たままこの時間たったら煽る
 
