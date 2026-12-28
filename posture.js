@@ -173,8 +173,10 @@ const Posture = (() => {
         return 90 - angle(sub(b.shoulder, b.hip), legsAt);
       }
       const lean = leanOf(b) - leanOf(ready);
-      if (way() === 'right') return lean;
-      if (way() === 'left') return -lean;
+      if (way() !== 'front') {
+        if (Math.abs(lean) > 95 || b.torso < torso * 0.55) return 0; // 前に深く倒れて、肩と腰が重なって見えている。横の角度は出せない
+        return way() === 'right' ? lean : -lean;
+      }
       const p = pitchOf(b) - pitch;
       return Math.abs(lean) > 35 && Math.abs(lean) < 100 ? 0 : Math.min(90, p < -90 ? 90 : p); // 横に倒れているのは数えない
     }
