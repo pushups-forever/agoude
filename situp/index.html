@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ja" data-app="situp">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sit-up">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b0b10">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Sit-up</title>
+<meta name="description" content="腹筋の回数を数えるカウンターアプリ。スマホを膝に挟み、カメラに映る顔が上がるたびに回数が増える。">
+<link rel="stylesheet" href="../app.css">
+<script data-goatcounter="https://pushup.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+<div id="onboard">
+  <div id="ob-goal">
+    <div class="ob-label">計画</div>
+    <h1>1日の目標</h1>
+    <p>＋と−で、回数をピッタリ決めよう。<br>あとから変えられます。</p>
+    <div class="stepper">
+      <button id="minus" type="button">−</button>
+      <span id="goalnum">20</span>
+      <button id="plus" type="button">＋</button>
+    </div>
+    <div class="unit">回 / 日</div>
+    <div class="namewrap">
+      <input id="planname" class="nameinput" maxlength="8" placeholder="例：朝">
+      <span class="suffix">計画</span>
+    </div>
+    <button class="primary next" id="goalnext" type="button">次へ</button>
+    <div class="dots"><span class="on"></span><span></span></div>
+  </div>
+  <div id="ob-how" style="display:none">
+    <h1>使い方</h1>
+    <p>顔が赤い線を越えると、<wbr>1回として数えます。<br>スタートを押したら、膝に挟んで<wbr>5秒で寝てください。</p>
+    <button class="primary next" id="howdone">はじめる</button>
+    <div class="dots"><span></span><span class="on"></span></div>
+  </div>
+</div>
+<div id="splash"><div><p>昨日の自分を、<br>一回でも超えろ。</p></div></div>
+
+<video id="cam" playsinline muted></video>
+<div id="camline" hidden></div>
+<div id="camdot" hidden></div>
+
+<div id="train" class="view">
+  <div id="guide">▼ スマホを膝に挟み 顔に向ける ▼</div>
+  <div id="msg">アゴをつけろ</div>
+  <div id="count">0</div>
+  <div id="situp-how">
+    <svg viewBox="0 0 275 152" role="img" aria-label="膝に挟んだスマホに顔を向ける腹筋">
+      <defs><linearGradient id="glow2" x1="1" y1="0" x2="0" y2="0"><stop stop-color="#ff4b3e" stop-opacity="0.6"/><stop offset="1" stop-color="#ff4b3e" stop-opacity="0"/></linearGradient></defs>
+      <path d="M181 34L176 76L84 66L92 6Z" fill="url(#glow2)"/>
+      <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M130 119L100 72" stroke-width="27"/>
+        <path d="M131 121L186 74L212 126" stroke-width="18"/>
+        <path d="M212 129H228" stroke-width="13"/>
+        <path d="M99 68L76 58L84 36" stroke-width="10"/>
+      </g>
+      <circle cx="93" cy="35" r="17" fill="#fff"/>
+      <rect x="0" y="138" width="275" height="3" rx="1.5" fill="#4a4a56"/>
+      <rect x="177" y="27" width="8" height="46" rx="3" fill="#ff4b3e" transform="rotate(-6 181 50)"/>
+    </svg>
+    <p></p>
+  </div>
+  <div id="controls">
+    <button id="voice" class="quiet" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10zM17 9a4 4 0 0 1 0 6"/></svg><span></span></button>
+    <button id="start" class="primary">スタート</button>
+    <button id="finish">もう無理（終わり）</button>
+    <div id="after">
+      <button id="newset" class="primary">もう1セット</button>
+      <button id="showface" type="button" hidden></button>
+      <button id="gohome" class="quiet">ホームへ</button>
+    </div>
+  </div>
+</div>
+
+<div id="facecard" role="dialog" aria-modal="true" hidden>
+  <canvas width="1080" height="1350"></canvas>
+  <p role="status"></p>
+  <button class="primary" type="button"></button>
+  <div><button class="quiet" type="button"></button><button class="quiet" type="button"></button></div>
+  <button class="quiet" type="button"></button>
+</div>
+
+<div id="home" class="view active">
+  <section id="lead">
+    <div id="brand">
+      <h1>Sit-up</h1>
+      <p>膝にスマホを挟む、顔で数える腹筋</p>
+    </div>
+    <svg id="figure" viewBox="0 0 275 152" role="img" aria-label="膝に挟んだスマホに顔を向ける腹筋">
+      <defs><linearGradient id="glow" x1="1" y1="0" x2="0" y2="0"><stop stop-color="#ff4b3e" stop-opacity="0.6"/><stop offset="1" stop-color="#ff4b3e" stop-opacity="0"/></linearGradient></defs>
+      <path d="M181 34L176 76L84 66L92 6Z" fill="url(#glow)"/>
+      <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M130 119L100 72" stroke-width="27"/>
+        <path d="M131 121L186 74L212 126" stroke-width="18"/>
+        <path d="M212 129H228" stroke-width="13"/>
+        <path d="M99 68L76 58L84 36" stroke-width="10"/>
+      </g>
+      <circle cx="93" cy="35" r="17" fill="#fff"/>
+      <rect x="0" y="138" width="275" height="3" rx="1.5" fill="#4a4a56"/>
+      <rect x="177" y="27" width="8" height="46" rx="3" fill="#ff4b3e" transform="rotate(-6 181 50)"/>
+    </svg>
+    <p id="tagline">読んでる暇あるなら<wbr>早くトレーニング押せ</p>
+    <button id="gotrain" class="primary"><svg class="icon" viewBox="1 1 22 22" aria-hidden="true"><path d="M7 6v12M17 6v12M3.5 9v6M20.5 9v6M7 12h10"/></svg>トレーニングへ</button>
+  </section>
+  <section id="today">
+    <div id="today-total"></div>
+    <div id="goalbar"><i></i></div>
+    <p id="today-msg"></p>
+    <div id="plan"><span id="goalpill"></span><button id="goalchange" class="quiet">目標を変える</button></div>
+    <div id="notify" hidden>
+      <button id="notify-on" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg><b></b><small></small></button>
+      <div id="notify-active" hidden><span></span><button class="quiet" type="button"></button></div>
+      <div id="notify-times" hidden></div>
+      <p id="notify-note" role="status" hidden></p>
+    </div>
+  </section>
+  <section id="history">
+    <div id="chart"></div>
+    <div id="legend"><span><i style="background:#ff4b3e"></i>1セット目</span><span><i style="background:#ff8a75"></i>2セット目</span><span><i style="background:#ffb8a6"></i>3セット目</span><span><i style="background:#ffe0d6"></i>4セット目</span><span><i style="background:#8e8e9c"></i>5セット目</span></div>
+    <div id="total"></div>
+  </section>
+  <a id="other" href="../">腕立てもやる →</a>
+  <p id="credit"></p>
+</div>
+
+<nav id="nav">
+  <button class="tab active" data-view="home"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>ホーム</button>
+  <button class="tab" data-view="train"><svg class="icon" viewBox="1 1 22 22" aria-hidden="true"><path d="M7 6v12M17 6v12M3.5 9v6M20.5 9v6M7 12h10"/></svg>トレーニング</button>
+</nav>
+
+<script src="../taunts.js?v=3"></script>
+<script src="../situp.js?v=4"></script>
+<script src="../voice.js?v=2"></script>
+<script src="../facecard.js?v=2"></script>
+<script src="../app.js"></script>
+<script src="../notify.js?v=3"></script>
+</body>
+</html>

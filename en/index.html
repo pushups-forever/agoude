@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-app="pushup">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -14,214 +14,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Push-up</title>
 <meta name="description" content="Count push-ups by tapping the screen with your chin. Set a daily goal and track your reps.">
-<style>
-  /* 数字用フォント: Anton（SIL Open Font License）を使う文字だけ埋め込み */
-  @font-face { font-family: "Anton Num"; src: url(data:font/woff2;base64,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) format("woff2"); font-display: block; }
-
-  :root {
-    --bg: #0b0b10; --panel: #17171e; --line: #2c2c36;
-    --ink: #ffffff; --sub: #b9b9c4;
-    --red: #ff4b3e; --on-red: #0b0b10;
-    --num: "Anton Num", Impact, "Arial Narrow", sans-serif;
-    box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
-  }
-  *, *::before, *::after { box-sizing: inherit; }
-  html { background: var(--bg); }
-  html, body { margin: 0; height: 100%; color: var(--ink); font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-text-size-adjust: 100%; }
-  body { box-sizing: border-box; }
-  h1, h2, p { margin: 0; }
-
-  /* 日本語は句読点で折り返す */
-  #msg, #today-msg, #onboard p, #tagline, #splash p { word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
-
-  button { font: inherit; color: inherit; border: 0; background: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
-  button:active { opacity: 0.75; }
-  :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-  .primary { background: var(--red); color: var(--on-red); font-size: 20px; font-weight: 800; min-height: 60px; padding: 0 32px; border-radius: 16px; }
-  .quiet { color: var(--sub); font-size: 15px; font-weight: 600; min-height: 44px; padding: 0 16px; }
-  .icon { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-
-  .view { display: none; height: 100%; }
-
-  /* ===== 起動画面 ===== */
-  #splash { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 32px; text-align: center; background: var(--bg); transition: opacity 0.7s; }
-  #splash.hide { opacity: 0; pointer-events: none; }
-  #splash p { font-size: min(34px, 9vw); font-weight: 900; line-height: 1.35; }
-
-  /* ===== 目標と使い方 ===== */
-  #onboard { position: fixed; inset: 0; z-index: 90; display: none; align-items: center; justify-content: center; text-align: center; padding: 24px; background: var(--bg); }
-  #onboard.show { display: flex; }
-  #onboard > div { width: 100%; max-width: 360px; }
-  #onboard .ob-label { font-size: 15px; font-weight: 700; color: var(--red); margin-bottom: 6px; }
-  #onboard h1 { font-size: 32px; font-weight: 900; line-height: 1.25; margin-bottom: 12px; }
-  #onboard p { font-size: 17px; line-height: 1.6; color: var(--sub); margin-bottom: 28px; }
-  .stepper { display: flex; align-items: center; justify-content: space-between; }
-  .stepper button { flex: none; width: 72px; height: 72px; border-radius: 50%; border: 2px solid #fff; font-size: 34px; font-weight: 700; line-height: 1; padding: 0; }
-  #goalnum { font-family: var(--num); font-size: 104px; line-height: 1.1; }
-  .unit { font-size: 17px; color: var(--sub); margin: 2px 0 28px; }
-  .namewrap { position: relative; margin-bottom: 16px; }
-  .nameinput { width: 100%; height: 60px; background: #fff; color: #111; border: 0; border-radius: 16px; padding: 0 76px; font: inherit; font-size: 20px; font-weight: 700; text-align: center; }
-  .nameinput::placeholder { color: #6d6d78; font-weight: 400; }
-  .suffix { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); color: #111; font-weight: 800; font-size: 20px; pointer-events: none; }
-  #onboard .next { width: 100%; background: #fff; color: #111; }
-  #onboard .dots { display: flex; justify-content: center; gap: 8px; margin-top: 24px; }
-  #onboard .dots span { width: 8px; height: 8px; border-radius: 4px; background: #4a4a56; }
-  #onboard .dots .on { width: 24px; background: #fff; }
-
-  /* ===== ホーム ===== */
-  #home { overflow-y: auto; touch-action: pan-y; padding: 20px 20px 112px; }
-  #home.active { display: block; }
-  #home > * { max-width: 440px; margin-left: auto; margin-right: auto; }
-  #brand h1 { font-family: var(--num); font-weight: 400; font-size: 46px; line-height: 1.1; }
-  #brand p { font-size: 16px; color: var(--sub); margin-top: 4px; text-wrap: balance; }
-  #figure { display: block; width: 100%; margin-top: 8px; }
-  #tagline { font-size: 15px; font-weight: 700; line-height: 1.5; text-align: center; margin: 18px 0 10px; }
-  #gotrain { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; }
-
-  #today { margin-top: 28px; }
-  #today-total { font-size: 20px; font-weight: 700; line-height: 1; color: var(--sub); }
-  #today-total b { font-family: var(--num); font-weight: 400; font-size: 84px; line-height: 1.05; color: #fff; margin-right: 8px; }
-  #goalbar { height: 12px; border-radius: 6px; background: var(--line); overflow: hidden; margin: 10px 0 12px; }
-  #goalbar i { display: block; height: 100%; width: 0; border-radius: 6px; background: var(--red); }
-  #today-msg { font-size: 17px; font-weight: 700; line-height: 1.5; }
-  #plan { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
-  #goalpill { font-size: 15px; font-weight: 600; color: var(--sub); }
-  #goalchange { flex: none; color: #fff; text-decoration: underline; text-underline-offset: 4px; padding: 0; }
-
-  #notify { margin-top: 14px; }
-  #notify [hidden] { display: none; }
-  #notify-on { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; border: 2px solid #fff; border-radius: 16px; font-size: 17px; }
-  #notify-on b { font-weight: 800; }
-  #notify-on small { font-size: 14px; color: var(--sub); }
-  #notify-active { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; font-weight: 600; color: var(--sub); }
-  #notify-active button { flex: none; color: #fff; text-decoration: underline; text-underline-offset: 4px; padding: 0; }
-  #notify-times { display: flex; gap: 10px; margin-top: 6px; }
-  #notify-times label { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--sub); }
-  #notify-times select { width: 100%; height: 48px; padding: 0 10px; border: 2px solid var(--line); border-radius: 12px; background: var(--panel); color: #fff; font: inherit; font-size: 17px; font-weight: 700; }
-  #notify-note { margin-top: 10px; font-size: 15px; line-height: 1.6; }
-
-  #history { margin-top: 20px; background: var(--panel); border-radius: 20px; padding: 18px 14px 16px; }
-  #chart { display: flex; gap: 4px; }
-  .row { flex: 1; min-width: 0; display: flex; flex-direction: column-reverse; align-items: center; gap: 6px; }
-  .bar { width: 100%; max-width: 18px; height: 112px; display: flex; align-items: flex-end; background: #23232c; border-radius: 4px; overflow: hidden; }
-  .stack { width: 100%; display: flex; flex-direction: column-reverse; gap: 2px; }
-  .stack i { display: block; }
-  .val { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .date { font-size: 12px; color: #9a9aa6; font-variant-numeric: tabular-nums; }
-  .row.zero .val { color: #7d7d89; }
-  .row.now .date { color: #fff; font-weight: 800; }
-  #legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; margin-top: 14px; font-size: 12px; color: var(--sub); }
-  #legend span { white-space: nowrap; }
-  #legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
-  #total { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); text-align: center; font-size: 15px; font-weight: 700; }
-
-  /* ===== トレーニング ===== */
-  #train { padding: 20px 20px 104px; text-align: center; }
-  #train.active { display: flex; flex-direction: column; align-items: center; }
-  #guide { width: 100%; max-width: 440px; font-size: min(17px, 4.4vw); font-weight: 800; line-height: 1.4; border: 2px solid currentColor; border-radius: 14px; padding: 10px 8px; }
-  #msg { flex: none; display: flex; align-items: center; justify-content: center; min-height: 3.9em; max-width: 560px; font-size: clamp(22px, 3.6vh, 30px); font-weight: 800; line-height: 1.3; margin-top: 12px; }
-  #count { flex: 1; min-height: 0; pointer-events: none; display: flex; align-items: center; font-family: var(--num); font-size: min(44vh, 62vw); line-height: 1; }
-  #count.flash { animation: flash 0.2s ease-out; }
-  @keyframes flash { from { transform: scale(1.08); } to { transform: scale(1); } }
-  #controls { flex: none; width: 100%; max-width: 440px; min-height: 124px; display: flex; flex-direction: column; justify-content: flex-end; }
-  #start, #newset { width: 100%; }
-  #finish { display: none; width: 100%; min-height: 60px; border: 2px solid currentColor; border-radius: 16px; font-size: 18px; font-weight: 800; }
-  #after { display: none; flex-direction: column; gap: 8px; }
-
-  /* セット中は画面全体を赤に。下のタブは隠して、アゴでの誤タップを防ぐ */
-  html.running, .running body { background: var(--red); color: var(--on-red); }
-  .running #train { padding-bottom: 24px; }
-  .running #nav { display: none; }
-  .running :focus-visible { outline-color: var(--on-red); }
-
-  /* ===== 腕立て / 腹筋の切り替え ===== */
-  .modes { flex: none; display: flex; gap: 4px; width: 100%; max-width: 440px; padding: 4px; border-radius: 14px; background: var(--panel); }
-  .modes button { flex: 1; min-height: 44px; padding: 0 8px; border-radius: 11px; font-size: 16px; font-weight: 800; color: var(--sub); }
-  .modes button[aria-pressed="true"] { background: #fff; color: #111; }
-  #lead .modes { margin-top: 16px; }
-  #train .modes { margin-bottom: 12px; }
-  .running .modes { display: none; }
-
-  /* ===== 腹筋モード ===== */
-  .situp-figure { display: none; width: 100%; margin-top: 8px; }
-  .situp .situp-figure { display: block; }
-  .situp #figure { display: none; }
-  #situp-how { display: none; flex: 1; min-height: 0; width: 100%; max-width: 400px; flex-direction: column; justify-content: center; }
-  #situp-how svg { flex: 0 1 auto; min-height: 0; }
-  #situp-how p { margin-top: 14px; font-size: 14px; line-height: 1.6; color: var(--sub); }
-  .situp.idle #count { display: none; }
-  .situp.idle:not(.running) #situp-how { display: flex; }
-
-  /* セット中はカメラを全面に出す。上がった顔が隠れないよう、文字は下に寄せる。離れて見るので、文字は映像の上でも読める濃さにする */
-  #cam { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: none; }
-  #camline, #camdot { pointer-events: none; }
-  #camline { position: fixed; z-index: 1; left: 0; right: 0; height: 6px; margin-top: -3px; background: var(--red); box-shadow: 0 0 0 1px rgba(0,0,0,0.4); }
-  #camdot { position: fixed; z-index: 1; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; border: 5px solid #fff; box-shadow: 0 0 0 2px rgba(0,0,0,0.5); }
-  .camera #cam { display: block; }
-  html.camera { background: #0b0b10; }
-  .camera body { background: none; color: #fff; }
-  .camera #train { position: relative; }
-  .camera #guide { display: none; }
-  .camera #msg { order: 1; width: 100%; min-height: 3.2em; margin-top: 8px; padding: 10px 14px; border-radius: 16px; background: var(--red); color: var(--on-red); }
-  .camera #count { align-items: flex-end; font-size: min(32vh, 50vw); text-shadow: 0 0 24px rgba(0,0,0,0.75), 0 2px 6px rgba(0,0,0,0.6); }
-  .camera #controls { order: 2; min-height: 72px; }
-  .camera #finish { background: rgba(11,11,16,0.8); border-color: #fff; }
-  .camera.up #cam { opacity: 0.35; }
-  html.camera.up { background: var(--red); }
-
-  /* ===== 声のON/OFFと顔カード ===== */
-  #voice { display: none; align-items: center; justify-content: center; gap: 8px; align-self: center; }
-  .idle #voice:not([hidden]) { display: flex; }
-  #voice[aria-pressed="true"] { color: #fff; }
-  #showface { min-height: 56px; border: 2px solid #fff; border-radius: 16px; font-size: 17px; font-weight: 800; }
-  #facecard { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: calc(16px + env(safe-area-inset-top, 0px)) 20px calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--bg); text-align: center; }
-  #facecard[hidden], #showface[hidden] { display: none; }
-  #facecard canvas { flex: 0 1 auto; min-height: 0; max-width: 100%; border-radius: 12px; object-fit: contain; }
-  #facecard p { font-size: 14px; line-height: 1.5; color: var(--sub); }
-  #facecard .primary { width: 100%; max-width: 440px; }
-  #facecard .primary:disabled { opacity: 0.5; }
-  #facecard .quiet { color: #fff; }
-
-  /* ===== 下のタブ ===== */
-  #nav { position: fixed; left: 0; right: 0; bottom: 0; height: calc(72px + env(safe-area-inset-bottom, 0px)); padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; gap: 8px; background: var(--bg); border-top: 1px solid var(--line); }
-  .tab { flex: 1; max-width: 216px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 14px; font-size: 15px; font-weight: 700; color: #9a9aa6; }
-  .tab.active { color: #fff; background: #262630; }
-
-  /* 小さいスマホ */
-  @media (max-height: 620px) {
-    #onboard p { margin-bottom: 12px; }
-    #goalnum { font-size: 76px; }
-    .unit { margin-bottom: 14px; }
-    #onboard .dots { margin-top: 14px; }
-    #msg { min-height: 3.9em; font-size: 20px; margin-top: 6px; }
-    #count { font-size: min(34vh, 56vw); }
-    #controls { min-height: 112px; }
-    html:not(.running) #count { font-size: 18vh; }
-    #showface:not([hidden]) ~ #gohome { display: none; } /* 下のタブからホームへ行ける */
-  }
-  /* 横向き */
-  @media (max-height: 480px) {
-    #situp-how p { margin-top: 4px; }
-    #situp-how svg { display: none !important; }
-    #onboard { overflow-y: auto; touch-action: pan-y; align-items: flex-start; }
-    #train { padding-top: 10px; padding-bottom: 82px; }
-    #guide { padding: 4px 8px; }
-    #msg { min-height: 1.3em; margin-top: 4px; }
-    #controls { min-height: 60px; }
-    #after { flex-direction: row; }
-    .running #train { padding-bottom: 10px; }
-  }
-  /* PC・タブレット */
-  @media (min-width: 860px) {
-    #home.active { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 64px; align-content: center; padding: 32px max(40px, calc((100% - 1000px) / 2)) 104px; }
-    #home > * { max-width: none; width: 100%; }
-    #lead { grid-row: 1 / 3; align-self: center; }
-    #today { margin-top: 0; }
-    #brand h1 { font-size: 72px; }
-    #brand p { font-size: 18px; }
-  }
-  @media (prefers-reduced-motion: reduce) { #count.flash { animation: none; } #splash { transition: none; } }
-</style>
+<link rel="stylesheet" href="../app.css">
 <script data-goatcounter="https://pushup.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
@@ -251,49 +44,19 @@
 </div>
 <div id="splash"><div><p>Welcome,<br>beast.</p></div></div>
 
-<video id="cam" playsinline muted></video>
-<div id="camline" hidden></div>
-<div id="camdot" hidden></div>
-
 <div id="train" class="view">
-  <div class="modes"></div>
   <div id="guide">▼ Chin on the screen = 1 rep ▼</div>
   <div id="msg">Chin on the screen!</div>
   <div id="count">0</div>
-  <div id="situp-how">
-    <svg class="situp-figure" viewBox="0 0 275 152" role="img" aria-label="A sit-up with the phone held between the knees, facing you">
-      <defs><linearGradient id="glow2" x1="1" y1="0" x2="0" y2="0"><stop stop-color="#ff4b3e" stop-opacity="0.6"/><stop offset="1" stop-color="#ff4b3e" stop-opacity="0"/></linearGradient></defs>
-      <path d="M181 34L176 76L84 66L92 6Z" fill="url(#glow2)"/>
-      <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M130 119L100 72" stroke-width="27"/>
-        <path d="M131 121L186 74L212 126" stroke-width="18"/>
-        <path d="M212 129H228" stroke-width="13"/>
-        <path d="M99 68L76 58L84 36" stroke-width="10"/>
-      </g>
-      <circle cx="93" cy="35" r="17" fill="#fff"/>
-      <rect x="0" y="138" width="275" height="3" rx="1.5" fill="#4a4a56"/>
-      <rect x="177" y="27" width="8" height="46" rx="3" fill="#ff4b3e" transform="rotate(-6 181 50)"/>
-    </svg>
-    <p></p>
-  </div>
   <div id="controls">
     <button id="voice" class="quiet" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10zM17 9a4 4 0 0 1 0 6"/></svg><span></span></button>
     <button id="start" class="primary">Start</button>
     <button id="finish">I can't anymore</button>
     <div id="after">
       <button id="newset" class="primary">One more set</button>
-      <button id="showface" type="button" hidden></button>
       <button id="gohome" class="quiet">Home</button>
     </div>
   </div>
-</div>
-
-<div id="facecard" role="dialog" aria-modal="true" hidden>
-  <canvas width="1080" height="1350"></canvas>
-  <p role="status"></p>
-  <button class="primary" type="button"></button>
-  <div><button class="quiet" type="button"></button><button class="quiet" type="button"></button></div>
-  <button class="quiet" type="button"></button>
 </div>
 
 <div id="home" class="view active">
@@ -302,26 +65,12 @@
       <h1>Push-up</h1>
       <p>Push-ups you count by tapping the screen with your chin.</p>
     </div>
-    <div class="modes"></div>
     <svg id="figure" viewBox="0 0 275 152" role="img" aria-label="A push-up with a phone on the floor under the chin">
       <defs><linearGradient id="glow" x1="0" y1="1" x2="0" y2="0"><stop stop-color="#ff4b3e" stop-opacity="0.6"/><stop offset="1" stop-color="#ff4b3e" stop-opacity="0"/></linearGradient></defs>
       <path d="M12 132L4 58H66L58 132Z" fill="url(#glow)"/>
       <path fill="#fff" d="M42.3 129.7C42.4 129.4 42.7 129.2 44.0 128.7C45.5 128.0 47.8 127.0 49.9 126.0C53.4 124.3 53.6 124.2 58.1 124.0C64.7 123.6 64.3 124.1 67.5 114.8C67.9 113.6 68.5 111.8 68.9 110.9C70.0 107.9 70.9 104.5 71.5 101.2C72.6 94.6 74.3 88.8 75.8 85.9C76.4 84.7 76.4 83.9 75.8 82.8C71.9 75.6 70.4 71.4 69.1 63.8C68.7 61.5 68.7 61.4 65.8 57.6C61.1 51.6 59.8 44.2 62.5 39.6C63.2 38.5 63.1 37.4 62.3 36.8C59.4 34.9 56.9 44.8 58.7 50.8C59.8 54.1 61.5 57.4 63.7 60.1C66.1 63.1 67.0 65.8 65.7 65.8C65.3 65.8 65.0 65.6 64.9 65.5C64.8 65.4 63.9 64.7 62.9 64.0C59.2 61.5 55.9 57.5 53.5 52.9C50.7 47.6 51.2 48.0 46.2 46.6L43.7 45.9L42.9 46.8C42.4 47.2 42.0 47.7 42.0 47.8C42.0 48.2 39.5 51.7 38.7 52.4C36.0 54.9 34.3 54.7 28.0 51.0C25.0 49.3 24.4 49.0 24.1 49.5C23.9 49.8 22.3 50.5 21.8 50.5C21.3 50.5 20.0 49.2 20.0 48.7C20.0 48.5 19.8 48.1 19.7 47.9C19.5 47.6 19.2 46.9 19.0 46.4C18.8 45.9 18.5 45.2 18.3 44.8C18.2 44.4 18.0 44.0 18.0 43.9C18.0 43.5 16.6 42.0 14.5 40.3C8.5 35.5 6.5 27.8 9.6 21.8C9.8 21.4 10.0 20.9 10.0 20.7C10.0 19.9 13.0 15.4 14.7 13.8C24.2 4.4 37.2 7.1 44.5 19.9C48.2 26.4 53.0 28.4 59.5 26.1C64.7 24.4 66.0 24.1 71.8 24.1C78.3 24.1 80.0 24.5 89.6 27.9C91.3 28.5 98.2 32.0 101.8 34.0C103.7 35.1 105.3 36.0 105.4 36.0C105.4 36.0 106.1 36.4 106.9 36.9C107.6 37.4 108.5 37.9 108.8 38.0C109.1 38.1 109.9 38.6 110.6 39.0C114.6 41.3 119.6 43.5 122.6 44.4C128.3 46.0 129.1 46.1 132.4 45.6C144.1 44.0 153.8 47.4 161.9 56.1C165.0 59.5 165.4 59.7 176.6 65.4L186.1 70.1L186.3 71.1C186.5 72.2 186.7 72.5 188.9 73.6C197.2 78.1 196.9 78.0 203.6 78.3C214.7 78.7 219.8 80.0 226.0 84.0C226.6 84.4 227.4 84.9 227.7 85.0C228.0 85.2 229.5 86.2 231.0 87.1C234.8 89.4 242.8 93.5 247.8 95.5C249.1 96.1 250.0 96.2 253.6 96.0C256.0 95.9 262.5 97.6 263.9 98.7C265.9 100.3 265.9 104.2 264.0 110.2C263.1 113.2 262.3 116.7 262.0 119.8C261.6 124.0 260.4 127.3 258.9 128.7C258.5 129.1 258.2 129.5 258.2 129.7C258.2 129.9 256.7 130.0 250.3 130.0L242.4 130.0L242.6 129.3C242.8 128.1 243.4 127.4 245.2 126.1C248.3 124.1 248.8 122.3 247.5 117.8C247.2 116.8 246.7 115.1 246.5 114.2C246.2 113.3 246.0 112.4 246.0 112.2C246.0 109.3 242.0 106.6 234.8 104.5C233.7 104.2 232.3 103.8 231.7 103.6C231.1 103.4 230.0 103.1 229.5 103.0C228.9 102.9 227.2 102.5 225.9 102.1C223.6 101.5 222.6 101.2 217.9 100.1C217.1 99.9 214.3 99.2 211.9 98.6C209.4 98.0 206.7 97.3 205.9 97.1C204.7 96.8 203.1 96.7 198.9 96.7C193.3 96.8 189.6 96.3 188.0 95.5C187.1 95.0 184.4 94.3 182.4 94.0C181.3 93.8 180.0 93.6 179.5 93.5C178.3 93.1 177.6 93.5 177.0 94.8C176.0 97.0 174.4 99.6 173.9 99.7C173.4 99.8 163.2 96.6 156.0 94.0C154.8 93.6 152.9 92.9 151.7 92.5C150.5 92.1 149.2 91.6 148.7 91.4C143.5 89.2 142.1 88.5 140.1 87.6C138.9 87.0 137.1 86.1 136.1 85.5C135.2 85.0 134.0 84.3 133.5 84.0C132.5 83.5 131.7 83.1 128.9 81.4C125.4 79.3 124.8 79.1 121.2 78.5C115.2 77.5 111.2 76.6 106.4 75.1C102.9 74.0 99.5 73.3 96.8 73.1C94.2 72.9 94.1 72.8 93.8 70.5C93.2 66.5 92.7 63.3 92.3 62.0C91.3 58.3 90.4 55.7 89.3 53.2C89.0 52.3 88.5 50.5 88.3 48.9C87.9 45.8 87.5 45.0 86.2 45.0C84.9 45.0 84.7 45.8 85.0 48.6C85.4 51.9 85.7 52.9 87.5 56.9C88.7 59.5 89.8 64.3 90.5 69.5C91.1 74.6 91.9 79.4 92.5 82.3C93.2 85.6 93.2 87.2 92.1 90.1C91.6 91.5 91.1 93.1 90.9 93.6C90.7 94.2 90.3 95.2 90.0 96.0C89.7 96.8 89.3 97.8 89.1 98.4C88.9 99.0 88.7 99.6 88.5 99.9C88.4 100.2 87.9 101.2 87.5 102.1C86.3 104.9 84.0 109.4 81.5 113.5C80.8 114.8 80.0 116.0 79.9 116.2C79.8 116.5 79.5 117.1 79.1 117.6C78.8 118.2 78.3 119.0 78.1 119.4C77.9 119.8 77.0 121.4 76.0 123.0C75.1 124.6 73.8 126.8 73.3 127.9L72.2 130.0L57.2 130.0C45.8 130.0 42.2 129.9 42.3 129.7ZM229.9 129.1C229.5 127.3 230.3 126.3 233.4 124.3C235.7 122.9 236.0 120.5 234.5 116.1C234.3 115.4 234.0 114.5 233.9 113.9C233.7 112.8 232.5 111.4 231.3 110.8C227.0 109.0 223.5 108.0 213.0 105.6C207.1 104.3 204.6 103.7 203.5 103.4C200.0 102.4 198.5 102.2 193.0 102.0C187.4 101.8 185.9 101.6 183.6 100.5C183.3 100.4 182.3 99.9 181.2 99.5C179.1 98.6 178.8 98.3 178.8 97.8C178.8 96.5 181.8 96.6 186.0 98.0C190.0 99.4 191.2 99.5 198.2 99.7C204.9 99.9 204.9 99.9 208.4 100.9C210.3 101.4 212.5 101.9 213.2 102.1C214.0 102.3 216.0 102.8 217.6 103.2C219.3 103.6 222.9 104.6 225.8 105.2C239.5 108.6 242.3 110.0 243.3 113.5C245.6 121.9 245.6 122.0 243.1 124.1C240.7 126.1 240.0 127.1 239.8 128.7L239.7 130.0L234.9 130.0L230.1 130.0L229.9 129.1ZM33.8 126.1C32.0 124.6 33.1 123.7 40.9 120.2C44.4 118.6 46.6 118.0 48.4 118.0C54.1 117.9 54.4 117.7 56.1 111.8C56.3 111.1 56.7 109.8 57.0 108.9C58.1 105.2 58.8 102.3 59.1 100.0C59.3 98.7 59.6 96.3 59.9 94.8C60.5 90.5 61.5 86.6 62.6 84.1C63.2 82.7 63.3 82.1 62.9 81.1C61.7 78.3 60.3 73.3 59.9 69.6C59.7 68.1 59.5 66.7 59.4 66.4C59.0 65.6 60.0 65.7 61.3 66.6C62.8 67.5 64.2 68.4 65.5 69.0C66.7 69.6 67.1 70.1 67.6 71.8C69.4 77.3 70.4 79.7 72.2 82.9L73.1 84.3L72.5 85.4C71.4 87.6 69.7 93.8 68.5 100.2C68.2 101.8 67.7 104.0 67.5 105.1C66.9 107.5 64.2 115.3 63.4 117.1C63.2 117.5 62.9 118.3 62.8 118.8C62.1 120.7 62.1 120.7 57.6 121.0C52.9 121.3 52.4 121.4 46.6 124.2C42.1 126.5 41.1 126.7 37.1 126.7C34.7 126.7 34.5 126.7 33.8 126.1Z"/>
       <rect x="0" y="138" width="275" height="3" rx="1.5" fill="#4a4a56"/>
       <rect x="11" y="131" width="48" height="7" rx="3" fill="#ff4b3e"/>
-    </svg>
-    <svg class="situp-figure" viewBox="0 0 275 152" role="img" aria-label="A sit-up with the phone held between the knees, facing you">
-      <defs><linearGradient id="glow3" x1="1" y1="0" x2="0" y2="0"><stop stop-color="#ff4b3e" stop-opacity="0.6"/><stop offset="1" stop-color="#ff4b3e" stop-opacity="0"/></linearGradient></defs>
-      <path d="M181 34L176 76L84 66L92 6Z" fill="url(#glow3)"/>
-      <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M130 119L100 72" stroke-width="27"/>
-        <path d="M131 121L186 74L212 126" stroke-width="18"/>
-        <path d="M212 129H228" stroke-width="13"/>
-        <path d="M99 68L76 58L84 36" stroke-width="10"/>
-      </g>
-      <circle cx="93" cy="35" r="17" fill="#fff"/>
-      <rect x="0" y="138" width="275" height="3" rx="1.5" fill="#4a4a56"/>
-      <rect x="177" y="27" width="8" height="46" rx="3" fill="#ff4b3e" transform="rotate(-6 181 50)"/>
     </svg>
     <p id="tagline">Still reading? Hit Training.</p>
     <button id="gotrain" class="primary"><svg class="icon" viewBox="1 1 22 22" aria-hidden="true"><path d="M7 6v12M17 6v12M3.5 9v6M20.5 9v6M7 12h10"/></svg>Go to training</button>
@@ -343,6 +92,8 @@
     <div id="legend"><span><i style="background:#ff4b3e"></i>Set 1</span><span><i style="background:#ff8a75"></i>Set 2</span><span><i style="background:#ffb8a6"></i>Set 3</span><span><i style="background:#ffe0d6"></i>Set 4</span><span><i style="background:#8e8e9c"></i>Set 5</span></div>
     <div id="total"></div>
   </section>
+  <a id="other" href="../situp/en/">Do sit-ups too →</a>
+  <p id="credit"></p>
 </div>
 
 <nav id="nav">
@@ -351,308 +102,8 @@
 </nav>
 
 <script src="../taunts.js?v=3"></script>
-<script src="../situp.js?v=2"></script>
-<script src="../voice.js"></script>
-<script src="../facecard.js"></script>
-<script>
-const countEl = document.getElementById('count');
-const msgEl = document.getElementById('msg');
-const startBtn = document.getElementById('start');
-const finishBtn = document.getElementById('finish');
-const newSetBtn = document.getElementById('newset');
-const afterEl = document.getElementById('after');
-const views = { train: document.getElementById('train'), home: document.getElementById('home') };
-const COLORS = ['#ff4b3e', '#ff8a75', '#ffb8a6', '#ffe0d6', '#8e8e9c'];
-
-// 腕立てか腹筋か。記録と目標はそれぞれ別に持つ
-const MODE_KEY = 'pushup-mode';
-let mode = 'pushup';
-try { if (localStorage.getItem(MODE_KEY) === 'situp') mode = 'situp'; } catch (e) {}
-
-// 記録: { "2026-12-14": [1セット目の回数, 2セット目の回数, ...] }
-let log = {};
-function loadLog() {
-  try { log = JSON.parse(localStorage.getItem(mode + '-log')) || {}; } catch (e) { log = {}; }
-  for (const k in log) { if (typeof log[k] === 'number') log[k] = [log[k]]; } // 古い形式の変換
-}
-loadLog();
-function saveLog() { try { localStorage.setItem(mode + '-log', JSON.stringify(log)); } catch (e) {} if (window.syncPush) syncPush(); }
-function fmt(d) {
-  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-}
-function sum(arr) { return (arr || []).reduce((a, b) => a + b, 0); }
-function bestSet() {
-  let b = 0;
-  for (const k in log) for (const n of log[k]) if (n > b) b = n;
-  return b;
-}
-
-let view = 'home';
-let count = 0, touching = false, lastRep = 0, started = false, finished = false, audioCtx = null, prevBest = 0;
-
-// 音（iPhoneでも鳴るように、スタート操作の中で準備する）
-function ensureAudio() {
-  try {
-    if (navigator.audioSession) navigator.audioSession.type = 'playback';
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-  } catch (e) {}
-}
-function beep(freq = 880) {
-  try {
-    if (!audioCtx) return;
-    const o = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    o.frequency.value = freq;
-    g.gain.value = 0.2;
-    o.connect(g);
-    g.connect(audioCtx.destination);
-    o.start();
-    o.stop(audioCtx.currentTime + 0.08);
-  } catch (e) {}
-}
-
-function rep() {
-  if (view !== 'train' || !started || finished) return;
-  const now = Date.now();
-  if (now - lastRep < 400) return;
-  lastRep = now;
-  count++;
-  countEl.textContent = count;
-  const k = fmt(new Date());
-  if (!log[k] || !log[k].length) log[k] = [0];
-  log[k][log[k].length - 1]++;
-  saveLog();
-  msgEl.textContent = Taunts.rep({ mode, count, today: sum(log[k]), goal, best: prevBest });
-  Voice.say(msgEl.textContent);
-  if (navigator.vibrate) navigator.vibrate(30); // Androidのみ対応
-  beep();
-  countEl.classList.remove('flash');
-  void countEl.offsetWidth;
-  countEl.classList.add('flash');
-}
-
-// アゴが画面に触れた瞬間をカウント（ボタンへのタッチは除外）。腹筋はカメラで数えるので、触れても数えない
-document.addEventListener('touchstart', e => {
-  if (mode !== 'pushup') return;
-  if (e.target.closest('button')) return;
-  if (!touching) rep();
-  touching = true;
-}, { passive: true });
-document.addEventListener('touchend', e => { touching = e.touches.length > 0; }, { passive: true });
-document.addEventListener('touchcancel', e => { touching = e.touches.length > 0; }, { passive: true });
-if (!('ontouchstart' in window)) {
-  document.addEventListener('mousedown', e => {
-    if (mode !== 'pushup') return;
-    if (e.target.closest('button')) return;
-    rep();
-  });
-}
-
-// 画面が消えないようにする（iOS 16.4以降のSafariなど対応端末のみ）
-let wakeLock = null;
-async function keepAwake() {
-  try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
-}
-document.addEventListener('visibilitychange', () => {
-  if (started && document.visibilityState === 'visible') keepAwake();
-});
-
-function startSet() {
-  ensureAudio();
-  FaceCard.clear();
-  if (mode === 'situp') Situp.start(beginSet);
-  else beginSet();
-}
-// 1セット開始：今日の記録に新しいセットを追加
-function beginSet() {
-  prevBest = bestSet();
-  count = 0;
-  countEl.textContent = 0;
-  finished = false;
-  started = true;
-  document.documentElement.classList.add('running');
-  document.documentElement.classList.remove('idle');
-  const k = fmt(new Date());
-  if (!log[k]) log[k] = [];
-  log[k].push(0);
-  saveLog();
-  startBtn.style.display = 'none';
-  finishBtn.style.display = 'block';
-  afterEl.style.display = 'none';
-  msgEl.textContent = 'Chin on the screen!';
-  if (mode === 'pushup') Voice.say(msgEl.textContent, true); // iPhoneは、最初の声をタップの中で出さないと後から鳴らせない
-  keepAwake();
-}
-
-startBtn.addEventListener('click', startSet);
-newSetBtn.addEventListener('click', startSet);
-finishBtn.addEventListener('click', () => {
-  if (Situp.preparing) { Voice.stop(); Situp.stop(); resetTrain(); return; }
-  if (finished) return;
-  finished = true;
-  Situp.stop();
-  document.documentElement.classList.remove('running');
-  finishBtn.style.display = 'none';
-  afterEl.style.display = 'flex';
-  msgEl.textContent = Taunts.end(mode, count, prevBest);
-  Voice.say(msgEl.textContent, true);
-  FaceCard.offer();
-});
-
-// トレーニング画面をスタート前に戻す
-function resetTrain(message) {
-  started = finished = false;
-  count = 0;
-  countEl.textContent = 0;
-  startBtn.style.display = '';
-  finishBtn.style.display = afterEl.style.display = 'none';
-  document.documentElement.classList.add('idle');
-  msgEl.textContent = message || (mode === 'situp' ? Situp.text.idle : 'Chin on the screen!');
-}
-
-// 腕立て / 腹筋の切り替え
-const guideEl = document.getElementById('guide');
-const brandEl = document.querySelector('#brand p');
-const pushupText = { guide: guideEl.textContent, brand: brandEl.textContent };
-document.querySelector('#situp-how p').textContent = Situp.text.note;
-document.querySelectorAll('.modes').forEach(box => ['pushup', 'situp'].forEach((name, i) => {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.dataset.mode = name;
-  b.textContent = Situp.text.modes[i];
-  b.addEventListener('click', () => { if (name !== mode) setMode(name); });
-  box.appendChild(b);
-}));
-function setMode(name) {
-  mode = name;
-  try { localStorage.setItem(MODE_KEY, mode); } catch (e) {}
-  loadLog();
-  loadGoal();
-  renderMode();
-  renderGoalPill();
-  renderHome();
-}
-function renderMode() {
-  FaceCard.clear();
-  Voice.render();
-  const situp = mode === 'situp';
-  document.documentElement.classList.toggle('situp', situp);
-  document.querySelectorAll('.modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
-  guideEl.textContent = (situp ? Situp.text : pushupText).guide;
-  brandEl.textContent = (situp ? Situp.text : pushupText).brand;
-  resetTrain();
-  if (situp && view === 'train') Situp.load().catch(() => {}); // 押してから待たせないように先に読む
-}
-document.getElementById('gohome').addEventListener('click', () => show('home'));
-
-// タブ切り替え
-function show(name) {
-  FaceCard.clear();
-  Voice.stop();
-  view = name;
-  for (const k in views) views[k].classList.toggle('active', k === name);
-  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.view === name));
-  if (name === 'home') renderHome();
-  else if (mode === 'situp') Situp.load().catch(() => {});
-}
-document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => show(b.dataset.view)));
-
-function renderHome() {
-  const todaySets = log[fmt(new Date())] || [];
-  const t = sum(todaySets);
-  document.getElementById('today-total').innerHTML = `<b>${t}</b>${goal ? '/ ' + goal : ''} reps`;
-  document.querySelector('#goalbar i').style.width = (goal ? Math.min(100, t / goal * 100) : 0) + '%';
-  document.getElementById('today-msg').textContent =
-    t === 0 ? '0 reps today. What are you doing?' : t < (goal || 30) ? 'Not enough yet. One more set.' : 'Not bad. Do it again tomorrow.';
-
-  const chart = document.getElementById('chart');
-  chart.innerHTML = '';
-  const days = [];
-  for (let i = 13; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    days.push(fmt(d));
-  }
-  const max = Math.max(1, ...days.map(d => sum(log[d])));
-  days.forEach((d, i) => {
-    const sets = log[d] || [];
-    const total = sum(sets);
-    const segs = sets.map((n, s) => n > 0 ? `<i style="flex:${n} 0 0;background:${COLORS[s % COLORS.length]}"></i>` : '').join('');
-    const row = document.createElement('div');
-    row.className = 'row' + (total ? '' : ' zero') + (i === days.length - 1 ? ' now' : '');
-    row.innerHTML = `<span class="date">${d.slice(8)}</span><span class="bar"><span class="stack" style="height:${total / max * 100}%">${segs}</span></span><span class="val">${total}</span>`;
-    chart.appendChild(row);
-  });
-
-  const all = Object.values(log).reduce((a, arr) => a + sum(arr), 0);
-  document.getElementById('total').textContent = 'Best ' + bestSet() + ' reps · Total ' + all + ' reps';
-}
-setTimeout(() => {
-  const s = document.getElementById('splash');
-  s.classList.add('hide');
-  setTimeout(() => {
-    s.remove();
-    if (!seen) showOnboard(goal ? 'how' : 'goal');
-    else if (window.askNotify) askNotify();
-  }, 700);
-}, 2200);
-document.getElementById('gotrain').addEventListener('click', () => show('train'));
-
-// ===== 目標・計画・初回の使い方 =====
-const PLAN_KEY = 'pushup-plan';
-const SEEN_KEY = 'pushup-onboarded';
-let goal = 0, plan = '', seen = false, draftGoal = 20;
-function loadGoal() {
-  // 腹筋の目標を決めるまでは、腕立てと同じ回数にする
-  try { goal = parseInt(localStorage.getItem(mode + '-goal')) || parseInt(localStorage.getItem('pushup-goal')) || 0; } catch (e) {}
-}
-loadGoal();
-try { plan = localStorage.getItem(PLAN_KEY) || ''; } catch (e) {}
-try { seen = localStorage.getItem(SEEN_KEY) === '1'; } catch (e) {}
-
-function planLabel() { return (plan || 'My') + ' Plan'; }
-function renderGoalPill() {
-  document.getElementById('goalpill').textContent = goal ? goal + ' reps/day' : '';
-}
-function setDraft(n) {
-  draftGoal = Math.min(500, Math.max(1, n));
-  document.getElementById('goalnum').textContent = draftGoal;
-}
-function showOnboard(step) {
-  document.getElementById('onboard').classList.add('show');
-  document.getElementById('ob-goal').style.display = step === 'goal' ? '' : 'none';
-  document.getElementById('ob-how').style.display = step === 'how' ? '' : 'none';
-}
-function finishOnboard() {
-  try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) {}
-  if (window.syncPush) syncPush();
-  document.getElementById('onboard').classList.remove('show');
-  renderGoalPill();
-  renderHome();
-  if (window.askNotify) askNotify();
-}
-document.getElementById('minus').addEventListener('click', () => setDraft(draftGoal - 1));
-document.getElementById('plus').addEventListener('click', () => setDraft(draftGoal + 1));
-document.getElementById('goalnext').addEventListener('click', () => {
-  goal = draftGoal;
-  plan = document.getElementById('planname').value.trim();
-  try { localStorage.setItem(mode + '-goal', String(goal)); localStorage.setItem(PLAN_KEY, plan); } catch (e) {}
-  if (mode === 'situp') finishOnboard();
-  else showOnboard('how');
-});
-document.getElementById('howdone').addEventListener('click', finishOnboard);
-document.getElementById('goalchange').addEventListener('click', () => {
-  setDraft(goal || 20);
-  document.getElementById('planname').value = plan;
-  showOnboard('goal');
-});
-setDraft(goal || 20);
-document.getElementById('planname').value = plan;
-renderMode();
-renderGoalPill();
-renderHome();
-</script>
-<script src="../notify.js?v=2"></script>
+<script src="../voice.js?v=2"></script>
+<script src="../app.js"></script>
+<script src="../notify.js?v=3"></script>
 </body>
 </html>

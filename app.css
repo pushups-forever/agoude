@@ -1,0 +1,200 @@
+/* 腕立てアプリと腹筋アプリ、日本語版と英語版で共用 */
+/* 数字用フォント: Anton（SIL Open Font License）を使う文字だけ埋め込み */
+@font-face { font-family: "Anton Num"; src: url(data:font/woff2;base64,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) format("woff2"); font-display: block; }
+
+:root {
+  --bg: #0b0b10; --panel: #17171e; --line: #2c2c36;
+  --ink: #ffffff; --sub: #b9b9c4;
+  --red: #ff4b3e; --on-red: #0b0b10;
+  --num: "Anton Num", Impact, "Arial Narrow", sans-serif;
+  box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+*, *::before, *::after { box-sizing: inherit; }
+html { background: var(--bg); }
+html, body { margin: 0; height: 100%; color: var(--ink); font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-text-size-adjust: 100%; }
+body { box-sizing: border-box; }
+h1, h2, p { margin: 0; }
+
+/* 日本語は句読点で折り返す */
+#msg, #today-msg, #onboard p, #tagline, #splash p { word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
+
+button { font: inherit; color: inherit; border: 0; background: none; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+button:active { opacity: 0.75; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.primary { background: var(--red); color: var(--on-red); font-size: 20px; font-weight: 800; min-height: 60px; padding: 0 32px; border-radius: 16px; }
+.quiet { color: var(--sub); font-size: 15px; font-weight: 600; min-height: 44px; padding: 0 16px; }
+.icon { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+.view { display: none; height: 100%; }
+
+/* ===== 起動画面 ===== */
+#splash { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 32px; text-align: center; background: var(--bg); transition: opacity 0.7s; }
+#splash.hide { opacity: 0; pointer-events: none; }
+#splash p { font-size: min(34px, 9vw); font-weight: 900; line-height: 1.35; }
+
+/* ===== 目標と使い方 ===== */
+#onboard { position: fixed; inset: 0; z-index: 90; display: none; align-items: center; justify-content: center; text-align: center; padding: 24px; background: var(--bg); }
+#onboard.show { display: flex; }
+#onboard > div { width: 100%; max-width: 360px; }
+#onboard .ob-label { font-size: 15px; font-weight: 700; color: var(--red); margin-bottom: 6px; }
+#onboard h1 { font-size: 32px; font-weight: 900; line-height: 1.25; margin-bottom: 12px; }
+#onboard p { font-size: 17px; line-height: 1.6; color: var(--sub); margin-bottom: 28px; }
+.stepper { display: flex; align-items: center; justify-content: space-between; }
+.stepper button { flex: none; width: 72px; height: 72px; border-radius: 50%; border: 2px solid #fff; font-size: 34px; font-weight: 700; line-height: 1; padding: 0; }
+#goalnum { font-family: var(--num); font-size: 104px; line-height: 1.1; }
+.unit { font-size: 17px; color: var(--sub); margin: 2px 0 28px; }
+.namewrap { position: relative; margin-bottom: 16px; }
+.nameinput { width: 100%; height: 60px; background: #fff; color: #111; border: 0; border-radius: 16px; padding: 0 76px; font: inherit; font-size: 20px; font-weight: 700; text-align: center; }
+.nameinput::placeholder { color: #6d6d78; font-weight: 400; }
+.suffix { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); color: #111; font-weight: 800; font-size: 20px; pointer-events: none; }
+#onboard .next { width: 100%; background: #fff; color: #111; }
+#onboard .dots { display: flex; justify-content: center; gap: 8px; margin-top: 24px; }
+#onboard .dots span { width: 8px; height: 8px; border-radius: 4px; background: #4a4a56; }
+#onboard .dots .on { width: 24px; background: #fff; }
+
+/* ===== ホーム ===== */
+#home { overflow-y: auto; touch-action: pan-y; padding: 20px 20px 112px; }
+#home.active { display: block; }
+#home > * { max-width: 440px; margin-left: auto; margin-right: auto; }
+#brand h1 { font-family: var(--num); font-weight: 400; font-size: 46px; line-height: 1.1; }
+#brand p { font-size: 16px; color: var(--sub); margin-top: 4px; text-wrap: balance; }
+#figure { display: block; width: 100%; margin-top: 8px; }
+#tagline { font-size: 15px; font-weight: 700; line-height: 1.5; text-align: center; margin: 18px 0 10px; }
+#gotrain { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; }
+
+#today { margin-top: 28px; }
+#today-total { font-size: 20px; font-weight: 700; line-height: 1; color: var(--sub); }
+#today-total b { font-family: var(--num); font-weight: 400; font-size: 84px; line-height: 1.05; color: #fff; margin-right: 8px; }
+#goalbar { height: 12px; border-radius: 6px; background: var(--line); overflow: hidden; margin: 10px 0 12px; }
+#goalbar i { display: block; height: 100%; width: 0; border-radius: 6px; background: var(--red); }
+#today-msg { font-size: 17px; font-weight: 700; line-height: 1.5; }
+#plan { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+#goalpill { font-size: 15px; font-weight: 600; color: var(--sub); }
+#goalchange { flex: none; color: #fff; text-decoration: underline; text-underline-offset: 4px; padding: 0; }
+
+#notify { margin-top: 14px; }
+#notify [hidden] { display: none; }
+#notify-on { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; border: 2px solid #fff; border-radius: 16px; font-size: 17px; }
+#notify-on b { font-weight: 800; }
+#notify-on small { font-size: 14px; color: var(--sub); }
+#notify-active { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15px; font-weight: 600; color: var(--sub); }
+#notify-active button { flex: none; color: #fff; text-decoration: underline; text-underline-offset: 4px; padding: 0; }
+#notify-times { display: flex; gap: 10px; margin-top: 6px; }
+#notify-times label { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--sub); }
+#notify-times select { width: 100%; height: 48px; padding: 0 10px; border: 2px solid var(--line); border-radius: 12px; background: var(--panel); color: #fff; font: inherit; font-size: 17px; font-weight: 700; }
+#notify-note { margin-top: 10px; font-size: 15px; line-height: 1.6; }
+
+#history { margin-top: 20px; background: var(--panel); border-radius: 20px; padding: 18px 14px 16px; }
+#chart { display: flex; gap: 4px; }
+.row { flex: 1; min-width: 0; display: flex; flex-direction: column-reverse; align-items: center; gap: 6px; }
+.bar { width: 100%; max-width: 18px; height: 112px; display: flex; align-items: flex-end; background: #23232c; border-radius: 4px; overflow: hidden; }
+.stack { width: 100%; display: flex; flex-direction: column-reverse; gap: 2px; }
+.stack i { display: block; }
+.val { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.date { font-size: 12px; color: #9a9aa6; font-variant-numeric: tabular-nums; }
+.row.zero .val { color: #7d7d89; }
+.row.now .date { color: #fff; font-weight: 800; }
+#legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; margin-top: 14px; font-size: 12px; color: var(--sub); }
+#legend span { white-space: nowrap; }
+#legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
+#total { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); text-align: center; font-size: 15px; font-weight: 700; }
+
+#other { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 16px; color: #fff; font-size: 15px; font-weight: 700; text-underline-offset: 4px; }
+#credit { margin-top: 8px; font-size: 12px; text-align: center; color: #9a9aa6; }
+
+/* ===== トレーニング ===== */
+#train { padding: 20px 20px 104px; text-align: center; }
+#train.active { display: flex; flex-direction: column; align-items: center; }
+#guide { width: 100%; max-width: 440px; font-size: min(17px, 4.4vw); font-weight: 800; line-height: 1.4; border: 2px solid currentColor; border-radius: 14px; padding: 10px 8px; }
+#msg { flex: none; display: flex; align-items: center; justify-content: center; min-height: 3.9em; max-width: 560px; font-size: clamp(22px, 3.6vh, 30px); font-weight: 800; line-height: 1.3; margin-top: 12px; }
+#count { flex: 1; min-height: 0; pointer-events: none; display: flex; align-items: center; font-family: var(--num); font-size: min(44vh, 62vw); line-height: 1; }
+#count.flash { animation: flash 0.2s ease-out; }
+@keyframes flash { from { transform: scale(1.08); } to { transform: scale(1); } }
+#controls { flex: none; width: 100%; max-width: 440px; min-height: 124px; display: flex; flex-direction: column; justify-content: flex-end; }
+#start, #newset { width: 100%; }
+#finish { display: none; width: 100%; min-height: 60px; border: 2px solid currentColor; border-radius: 16px; font-size: 18px; font-weight: 800; }
+#after { display: none; flex-direction: column; gap: 8px; }
+
+/* セット中は画面全体を赤に。下のタブは隠して、アゴでの誤タップを防ぐ */
+html.running, .running body { background: var(--red); color: var(--on-red); }
+.running #train { padding-bottom: 24px; }
+.running #nav { display: none; }
+.running :focus-visible { outline-color: var(--on-red); }
+
+/* ===== 腹筋アプリ ===== */
+#situp-how { display: none; flex: 1; min-height: 0; width: 100%; max-width: 400px; flex-direction: column; justify-content: center; }
+#situp-how svg { flex: 0 1 auto; min-height: 0; }
+#situp-how p { margin-top: 14px; font-size: 14px; line-height: 1.6; color: var(--sub); }
+[data-app="situp"].idle #count { display: none; }
+[data-app="situp"].idle:not(.running) #situp-how { display: flex; }
+
+/* セット中はカメラを全面に出す。上がった顔が隠れないよう、文字は下に寄せる。離れて見るので、文字は映像の上でも読める濃さにする */
+#cam { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: none; }
+#camline, #camdot { pointer-events: none; }
+#camline { position: fixed; z-index: 1; left: 0; right: 0; height: 6px; margin-top: -3px; background: var(--red); box-shadow: 0 0 0 1px rgba(0,0,0,0.4); }
+#camdot { position: fixed; z-index: 1; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; border: 5px solid #fff; box-shadow: 0 0 0 2px rgba(0,0,0,0.5); }
+.camera #cam { display: block; }
+html.camera { background: #0b0b10; }
+.camera body { background: none; color: #fff; }
+.camera #train { position: relative; }
+.camera #guide { display: none; }
+.camera #msg { order: 1; width: 100%; min-height: 3.2em; margin-top: 8px; padding: 10px 14px; border-radius: 16px; background: var(--red); color: var(--on-red); }
+.camera #count { align-items: flex-end; font-size: min(32vh, 50vw); text-shadow: 0 0 24px rgba(0,0,0,0.75), 0 2px 6px rgba(0,0,0,0.6); }
+.camera #controls { order: 2; min-height: 72px; }
+.camera #finish { background: rgba(11,11,16,0.8); border-color: #fff; }
+.camera.up #cam { opacity: 0.35; }
+html.camera.up { background: var(--red); }
+
+/* ===== 声のON/OFFと顔カード ===== */
+#voice { display: none; align-items: center; justify-content: center; gap: 8px; align-self: center; }
+.idle #voice:not([hidden]) { display: flex; }
+#voice[aria-pressed="true"] { color: #fff; }
+#showface { min-height: 56px; border: 2px solid #fff; border-radius: 16px; font-size: 17px; font-weight: 800; }
+#facecard { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: calc(16px + env(safe-area-inset-top, 0px)) 20px calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--bg); text-align: center; }
+#facecard[hidden], #showface[hidden] { display: none; }
+#facecard canvas { flex: 0 1 auto; min-height: 0; max-width: 100%; border-radius: 12px; object-fit: contain; }
+#facecard p { font-size: 14px; line-height: 1.5; color: var(--sub); }
+#facecard .primary { width: 100%; max-width: 440px; }
+#facecard .primary:disabled { opacity: 0.5; }
+#facecard .quiet { color: #fff; }
+
+/* ===== 下のタブ ===== */
+#nav { position: fixed; left: 0; right: 0; bottom: 0; height: calc(72px + env(safe-area-inset-bottom, 0px)); padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; gap: 8px; background: var(--bg); border-top: 1px solid var(--line); }
+.tab { flex: 1; max-width: 216px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 14px; font-size: 15px; font-weight: 700; color: #9a9aa6; }
+.tab.active { color: #fff; background: #262630; }
+
+/* 小さいスマホ */
+@media (max-height: 620px) {
+  #onboard p { margin-bottom: 12px; }
+  #goalnum { font-size: 76px; }
+  .unit { margin-bottom: 14px; }
+  #onboard .dots { margin-top: 14px; }
+  #msg { min-height: 3.9em; font-size: 20px; margin-top: 6px; }
+  #count { font-size: min(34vh, 56vw); }
+  #controls { min-height: 112px; }
+  html:not(.running) #count { font-size: 18vh; }
+  #showface:not([hidden]) ~ #gohome { display: none; } /* 下のタブからホームへ行ける */
+}
+/* 横向き */
+@media (max-height: 480px) {
+  #situp-how p { margin-top: 4px; }
+  #situp-how svg { display: none !important; }
+  #onboard { overflow-y: auto; touch-action: pan-y; align-items: flex-start; }
+  #train { padding-top: 10px; padding-bottom: 82px; }
+  #guide { padding: 4px 8px; }
+  #msg { min-height: 1.3em; margin-top: 4px; }
+  #controls { min-height: 60px; }
+  #after { flex-direction: row; }
+  .running #train { padding-bottom: 10px; }
+}
+/* PC・タブレット */
+@media (min-width: 860px) {
+  #home.active { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 64px; align-content: center; padding: 32px max(40px, calc((100% - 1000px) / 2)) 104px; }
+  #home > * { max-width: none; width: 100%; }
+  #lead { grid-row: 1 / 3; align-self: center; }
+  #other, #credit { grid-column: 1 / -1; }
+  #today { margin-top: 0; }
+  #brand h1 { font-size: 72px; }
+  #brand p { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { #count.flash { animation: none; } #splash { transition: none; } }

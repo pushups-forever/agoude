@@ -12,7 +12,7 @@ const FaceCard = (() => {
     save: '保存・シェア', next: '別の顔', show: '目線を外す', hide: '目線を入れる', close: '消して閉じる',
     note: 'まだどこにも保存していません。閉じると消えます。', failed: '保存できませんでした。もう一度押してください。', file: 'hidoi-kao.png'
   };
-  const URL_TEXT = 'pushups-forever.github.io/agoude' + (en ? '/en' : '');
+  const URL_TEXT = 'pushups-forever.github.io/agoude/situp' + (en ? '/en' : '');
   const KEEP = 3;    // 候補として残す枚数
   const SIDE = 480;  // 切り抜いた顔の大きさ
 
