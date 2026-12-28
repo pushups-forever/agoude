@@ -26,5 +26,6 @@ add(T.GOAL, 'praise', both); add(T.BEST, 'praise', both); add(T.ALMOST_GOAL, 'ta
 add(['アゴをつけろ', 'Chin on the screen!'], 'taunt', ['pushup']);
 add(['膝に挟んで、寝ろ', 'Phone between your knees. Lie down.'], 'taunt', ['situp']);
 add(['顔が映ってないぞ。スマホを顔に向けろ', "Can't see your face. Tilt the phone toward it."], 'taunt', ['situp']);
+add(['もっと上がれ', 'Higher.'], 'taunt', ['situp']);
 add(['覚悟しろ。うるさいぞ', "Get ready. I'm loud."], 'taunt', both);
 console.log(JSON.stringify({ ja: [...out.ja.values()], en: [...out.en.values()] }));

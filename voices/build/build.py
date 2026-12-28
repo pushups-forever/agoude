@@ -36,21 +36,29 @@ def japanese(lines):
     from voicevox_core.blocking import Onnxruntime, OpenJtalk, Synthesizer, VoiceModelFile
     ort = Onnxruntime.load_once(filename=str(next(PARTS.glob('voicevox_onnxruntime*/lib/*.so'))))
     synth = Synthesizer(ort, OpenJtalk(str(next(PARTS.glob('open_jtalk_dic*[0-9]')))))
-    for vvm in ['4.vvm', '10.vvm']:
+    for vvm in ['10.vvm', '15.vvm']:
         with VoiceModelFile.open(str(PARTS / vvm)) as model:
             synth.load_voice_model(model)
-    NORMAL, HAPPY, SNAPPY = 11, 39, 40  # 玄野武宏: ノーマル / 喜び / ツンギレ
+    # 煽りは太く低い声、褒めるときだけやさしい声にして、落差を出す
+    GRUMPY, FIERY = 82, 81  # 青山龍星: 不機嫌 / 熱血
+    KIND = 39               # 玄野武宏: 喜び
     for line in lines:
         key = line['key']
-        style = HAPPY if line['tone'] == 'praise' else SNAPPY if vary(key, 0, 1) < 0.7 else NORMAL
+        praise = line['tone'] == 'praise'
+        style = KIND if praise else GRUMPY if vary(key, 0, 1) < 0.75 else FIERY
         q = synth.create_audio_query(reading(key), style)
-        q.speed_scale = vary(key, 1.04, 1.2)
-        q.pitch_scale = vary(key, -0.03, 0.02)
-        q.intonation_scale = vary(key, 1.15, 1.4)
+        if praise:
+            q.speed_scale = vary(key, 0.95, 1.03)
+            q.pitch_scale = vary(key, -0.02, 0.02)
+            q.intonation_scale = vary(key, 1.0, 1.15)
+        else:
+            q.speed_scale = vary(key, 1.02, 1.15)
+            q.pitch_scale = vary(key, -0.04, 0) - (0.03 if style == FIERY else 0)  # 熱血は高めなので下げる
+            q.intonation_scale = vary(key, 1.15, 1.4)
         q.pause_length_scale = 0.75
         q.pre_phoneme_length = 0.03
         q.post_phoneme_length = 0.08
-        yield key, synth.synthesis(q, style)
+        yield key, synth.synthesis(q, style), '' if praise else 'bass=g=4:f=180,'
 
 def english(lines):
     from kokoro_onnx import Kokoro
@@ -62,11 +70,11 @@ def english(lines):
         with wave.open(buf, 'wb') as w:
             w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
             w.writeframes((samples.clip(-1, 1) * 32767).astype('<i2').tobytes())
-        yield key, buf.getvalue()
+        yield key, buf.getvalue(), ''
 
-def mp3(wav):  # 動きながらでも聞こえるように、小さい音を持ち上げて音量をそろえる
+def mp3(wav, tone):  # 動きながらでも聞こえるように、小さい音を持ち上げて音量をそろえる
     return subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', '-', '-af',
-        'highpass=f=80,acompressor=threshold=-20dB:ratio=3:attack=5:release=80:makeup=2,loudnorm=I=-15:TP=-1.5:LRA=7',
+        'highpass=f=60,' + tone + 'acompressor=threshold=-20dB:ratio=3:attack=5:release=80:makeup=2,loudnorm=I=-15:TP=-1.5:LRA=7',
         '-ar', '24000', '-ac', '1', '-b:a', '48k', '-map_metadata', '-1', '-write_xing', '0', '-id3v2_version', '0', '-f', 'mp3', '-'],
         input=wav, stdout=subprocess.PIPE, check=True).stdout
 
@@ -76,7 +84,7 @@ for lang in LANGS:
     out = WORK / lang
     out.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(2) as pool:
-        jobs = [(key, pool.submit(mp3, wav)) for key, wav in {'ja': japanese, 'en': english}[lang](lines[lang])]
+        jobs = [(key, pool.submit(mp3, wav, tone)) for key, wav, tone in {'ja': japanese, 'en': english}[lang](lines[lang])]
     for i, (key, job) in enumerate(jobs):
         made[key] = job.result()
         (out / f'{i:03}.mp3').write_bytes(made[key])
