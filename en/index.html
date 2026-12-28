@@ -120,7 +120,7 @@
   #train.active { display: flex; flex-direction: column; align-items: center; }
   #guide { width: 100%; max-width: 440px; font-size: min(17px, 4.4vw); font-weight: 800; line-height: 1.4; border: 2px solid currentColor; border-radius: 14px; padding: 10px 8px; }
   #msg { flex: none; display: flex; align-items: center; justify-content: center; min-height: 3.9em; max-width: 560px; font-size: clamp(22px, 3.6vh, 30px); font-weight: 800; line-height: 1.3; margin-top: 12px; }
-  #count { flex: 1; min-height: 0; display: flex; align-items: center; font-family: var(--num); font-size: min(44vh, 62vw); line-height: 1; }
+  #count { flex: 1; min-height: 0; pointer-events: none; display: flex; align-items: center; font-family: var(--num); font-size: min(44vh, 62vw); line-height: 1; }
   #count.flash { animation: flash 0.2s ease-out; }
   @keyframes flash { from { transform: scale(1.08); } to { transform: scale(1); } }
   #controls { flex: none; width: 100%; max-width: 440px; min-height: 124px; display: flex; flex-direction: column; justify-content: flex-end; }
@@ -169,6 +169,19 @@
   .camera.up #cam { opacity: 0.35; }
   html.camera.up { background: var(--red); }
 
+  /* ===== 声のON/OFFと顔カード ===== */
+  #voice { display: none; align-items: center; justify-content: center; gap: 8px; align-self: center; }
+  .idle #voice:not([hidden]) { display: flex; }
+  #voice[aria-pressed="true"] { color: #fff; }
+  #showface { min-height: 56px; border: 2px solid #fff; border-radius: 16px; font-size: 17px; font-weight: 800; }
+  #facecard { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: calc(16px + env(safe-area-inset-top, 0px)) 20px calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--bg); text-align: center; }
+  #facecard[hidden], #showface[hidden] { display: none; }
+  #facecard canvas { flex: 0 1 auto; min-height: 0; max-width: 100%; border-radius: 12px; object-fit: contain; }
+  #facecard p { font-size: 14px; line-height: 1.5; color: var(--sub); }
+  #facecard .primary { width: 100%; max-width: 440px; }
+  #facecard .primary:disabled { opacity: 0.5; }
+  #facecard .quiet { color: #fff; }
+
   /* ===== 下のタブ ===== */
   #nav { position: fixed; left: 0; right: 0; bottom: 0; height: calc(72px + env(safe-area-inset-bottom, 0px)); padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; gap: 8px; background: var(--bg); border-top: 1px solid var(--line); }
   .tab { flex: 1; max-width: 216px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 14px; font-size: 15px; font-weight: 700; color: #9a9aa6; }
@@ -183,6 +196,8 @@
     #msg { min-height: 3.9em; font-size: 20px; margin-top: 6px; }
     #count { font-size: min(34vh, 56vw); }
     #controls { min-height: 112px; }
+    html:not(.running) #count { font-size: 18vh; }
+    #showface:not([hidden]) ~ #gohome { display: none; } /* 下のタブからホームへ行ける */
   }
   /* 横向き */
   @media (max-height: 480px) {
@@ -262,13 +277,23 @@
     <p></p>
   </div>
   <div id="controls">
+    <button id="voice" class="quiet" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10zM17 9a4 4 0 0 1 0 6"/></svg><span></span></button>
     <button id="start" class="primary">Start</button>
     <button id="finish">I can't anymore</button>
     <div id="after">
       <button id="newset" class="primary">One more set</button>
+      <button id="showface" type="button" hidden></button>
       <button id="gohome" class="quiet">Home</button>
     </div>
   </div>
+</div>
+
+<div id="facecard" role="dialog" aria-modal="true" hidden>
+  <canvas width="1080" height="1350"></canvas>
+  <p role="status"></p>
+  <button class="primary" type="button"></button>
+  <div><button class="quiet" type="button"></button><button class="quiet" type="button"></button></div>
+  <button class="quiet" type="button"></button>
 </div>
 
 <div id="home" class="view active">
@@ -326,7 +351,9 @@
 </nav>
 
 <script src="../taunts.js?v=3"></script>
-<script src="../situp.js"></script>
+<script src="../situp.js?v=2"></script>
+<script src="../voice.js"></script>
+<script src="../facecard.js"></script>
 <script>
 const countEl = document.getElementById('count');
 const msgEl = document.getElementById('msg');
@@ -397,6 +424,7 @@ function rep() {
   log[k][log[k].length - 1]++;
   saveLog();
   msgEl.textContent = Taunts.rep({ mode, count, today: sum(log[k]), goal, best: prevBest });
+  Voice.say(msgEl.textContent);
   if (navigator.vibrate) navigator.vibrate(30); // Androidのみ対応
   beep();
   countEl.classList.remove('flash');
@@ -432,6 +460,7 @@ document.addEventListener('visibilitychange', () => {
 
 function startSet() {
   ensureAudio();
+  FaceCard.clear();
   if (mode === 'situp') Situp.start(beginSet);
   else beginSet();
 }
@@ -452,13 +481,14 @@ function beginSet() {
   finishBtn.style.display = 'block';
   afterEl.style.display = 'none';
   msgEl.textContent = 'Chin on the screen!';
+  if (mode === 'pushup') Voice.say(msgEl.textContent, true); // iPhoneは、最初の声をタップの中で出さないと後から鳴らせない
   keepAwake();
 }
 
 startBtn.addEventListener('click', startSet);
 newSetBtn.addEventListener('click', startSet);
 finishBtn.addEventListener('click', () => {
-  if (Situp.preparing) { Situp.stop(); resetTrain(); return; }
+  if (Situp.preparing) { Voice.stop(); Situp.stop(); resetTrain(); return; }
   if (finished) return;
   finished = true;
   Situp.stop();
@@ -466,6 +496,8 @@ finishBtn.addEventListener('click', () => {
   finishBtn.style.display = 'none';
   afterEl.style.display = 'flex';
   msgEl.textContent = Taunts.end(mode, count, prevBest);
+  Voice.say(msgEl.textContent, true);
+  FaceCard.offer();
 });
 
 // トレーニング画面をスタート前に戻す
@@ -502,6 +534,8 @@ function setMode(name) {
   renderHome();
 }
 function renderMode() {
+  FaceCard.clear();
+  Voice.render();
   const situp = mode === 'situp';
   document.documentElement.classList.toggle('situp', situp);
   document.querySelectorAll('.modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
@@ -514,6 +548,8 @@ document.getElementById('gohome').addEventListener('click', () => show('home'));
 
 // タブ切り替え
 function show(name) {
+  FaceCard.clear();
+  Voice.stop();
   view = name;
   for (const k in views) views[k].classList.toggle('active', k === name);
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.view === name));
