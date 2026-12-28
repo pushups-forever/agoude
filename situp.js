@@ -5,6 +5,8 @@ const Situp = (() => {
   const READY_SEC = 5;   // スタートから数え始めるまで。この間に膝に挟んで寝る
   const RISE = 0.28;     // 顔が画面の高さのこれだけ上がったら1回。大きいほど赤い線が高くなる
   const FALL = 0.18;     // 数えたあと、これだけ下がったら次へ
+  const LOST_MS = 600;   // 顔がこれだけ続けて映らなかったら、寝たとみなす（寝ると顔が映らない人が多い）
+  const STALL_MS = 2500; // 映像がこれだけ止まったら、カメラを開き直す
   const REST_MS = 5000;  // 寝たままこの時間たったら煽る
 
   const T = document.documentElement.lang === 'en' ? {
@@ -39,41 +41,41 @@ const Situp = (() => {
   // 顔の高さ（0 = 画面の下端、1 = 上端）の上がり下がりを数える。
   // 決まった高さではなく「一番下からどれだけ上がったか」で見るので、スマホの傾きが人によって違っても数えられる
   function makeCounter(startedAt) {
-    let low = null, high = 0, armed = true, over = 0, top = 0, h = 0, seenAt = startedAt;
+    let low = null, peak = 1, armed = true, over = 0, top = 0, best = 0, h = 0, seenAt = startedAt;
+    // 前の回で届いた高さより上には線を置かない（寝ている顔が映らないと low が高めになり、二度と届かなくなるため）
+    const goal = () => Math.min(low + RISE, peak - 0.06, 0.85);
     return {
-      get line() { return armed && low !== null ? Math.min(low + RISE, 0.85) : null; },
+      get line() { return armed && low !== null ? goal() : null; },
       get seenAt() { return seenAt; },
       // 前に聞かれてから、上がったのに線まで届かなかったか
       fellShort() { const yes = armed && low !== null && top - low >= 0.15; top = 0; return yes; },
+      // 顔が映っていないコマでも毎回呼ぶ。しばらく映らなければ寝たとみなして、次の1回を待つ
+      tick(now) {
+        if (now - seenAt < LOST_MS) return;
+        // 起き上がったのに届かないまま寝たなら、次はその高さで届くように線を下げる
+        if (armed && best >= 0.4) peak = Math.min(peak, best);
+        best = 0;
+        low = armed && low !== null ? Math.min(low, 0.3) : 0.3;
+        armed = true;
+        over = 0;
+      },
       // 1回と数えるときだけ true を返す
       feed(raw, now) {
-        const gap = now - seenAt;
-        const prev = h;
+        h = low === null || now - seenAt > 500 ? raw : (h + raw) / 2;
         seenAt = now;
-        if (low === null) {
-          h = raw;
-          // しばらく映らず急に上の方に出たなら、寝ている間は画面の外にいたとみなす
-          low = gap > 1000 ? Math.min(h, 0.3) : h;
-        } else if (gap > 500) {
-          h = raw;
-          over = 0;
-          // 下がる途中で見えなくなった＝寝た
-          if (!armed && high - prev >= 0.05) { armed = true; low = Math.min(h, Math.max(0, prev - FALL)); }
-        } else {
-          h = (h + raw) / 2;
-        }
         if (!armed) {
-          high = Math.max(high, h);
-          if (h <= high - FALL) { armed = true; low = h; over = 0; }
+          peak = Math.max(peak, h);
+          if (h <= peak - FALL) { armed = true; low = h; over = 0; }
           return false;
         }
-        low = Math.min(low, h);
+        low = low === null ? h : Math.min(low, h);
         top = Math.max(top, h);
-        over = h >= Math.min(low + RISE, 0.85) ? over + 1 : 0; // 1コマだけの誤検出では数えない
+        best = Math.max(best, h);
+        over = h >= goal() ? over + 1 : 0; // 1コマだけの誤検出では数えない
         if (over < 2) return false;
         armed = false;
-        top = 0;
-        high = h;
+        top = best = 0;
+        peak = h;
         over = 0;
         return true;
       }
@@ -128,14 +130,36 @@ const Situp = (() => {
   function track(mine, det) {
     const startedAt = performance.now();
     const counter = makeCounter(startedAt);
-    let frame = -1, lastRepAt = startedAt, nagAt = startedAt + REST_MS;
+    let frame = -1, frameAt = startedAt, reviving = false, lastRepAt = startedAt, nagAt = startedAt + REST_MS;
+    // 着信やほかのアプリなどで映像が止まることがある。セットは続けたまま、カメラを開き直す
+    const revive = async () => {
+      reviving = true;
+      try { await openCamera(mine); } catch (e) { if (run === mine) msgEl.textContent = T.noCamera; }
+      frameAt = performance.now();
+      reviving = false;
+    };
     const step = () => {
       if (run !== mine) return;
       requestAnimationFrame(step);
-      if (!stream || video.readyState < 2 || video.currentTime === frame) return;
-      frame = video.currentTime;
       const now = performance.now();
-      const face = findFace(det, now);
+      // カメラが切られても currentTime は進むことがあるので、カメラ自体の状態も見る
+      const cam = stream && stream.getVideoTracks()[0];
+      if (!cam || cam.readyState === 'ended' || cam.muted || !video.videoWidth || video.readyState < 2 || video.currentTime === frame) {
+        if (now - frameAt > STALL_MS && !reviving && document.visibilityState === 'visible') revive();
+        return;
+      }
+      frame = video.currentTime;
+      frameAt = now;
+      if (!det) return;
+      let face;
+      try {
+        face = findFace(det, now);
+      } catch (e) { // 顔検出は一度失敗すると失敗し続けるので、作り直す
+        det = detector = null;
+        load().then(d => { det = d; }, () => { if (run === mine) msgEl.textContent = T.failed; });
+        return;
+      }
+      counter.tick(now);
       dot.hidden = !face;
       if (face) {
         dot.style.left = face.x * 100 + '%';
@@ -176,6 +200,7 @@ const Situp = (() => {
     countEl.textContent = '';
     msgEl.textContent = T.loading;
     Voice.say(T.ready, true);
+    keepAwake(); // 寝て準備している間に画面が消えると、カメラも止まる
     const loading = load();
     loading.catch(() => {}); // カメラ側が先に失敗しても、未処理のエラーにしない
     let failText = T.noCamera;
@@ -213,8 +238,9 @@ const Situp = (() => {
   // 画面を離れたらカメラを止め、戻ったら開き直す
   document.addEventListener('visibilitychange', () => {
     if (!run) return;
-    if (document.visibilityState !== 'visible') closeCamera();
-    else if (!stream) { const mine = run; openCamera(mine).catch(() => { if (run === mine) msgEl.textContent = T.noCamera; }); }
+    if (document.visibilityState !== 'visible') { closeCamera(); return; }
+    if (audioCtx && audioCtx.state !== 'running') audioCtx.resume().catch(() => {}); // iPhoneは中断後 'interrupted' になる
+    if (!stream) { const mine = run; openCamera(mine).catch(() => { if (run === mine) msgEl.textContent = T.noCamera; }); }
   });
 
   return { text: T, load, start, stop, makeCounter, get preparing() { return !!run && run.preparing; } };
