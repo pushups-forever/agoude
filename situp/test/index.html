@@ -29,7 +29,6 @@
   #counts { display: flex; gap: 12px; }
   #counts div { flex: 1; font-size: 13px; font-weight: 700; color: var(--sub); }
   #counts b { display: block; font-size: 64px; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; }
-  #counts div:first-child b { color: var(--new); }
   #state { font-size: 18px; font-weight: 800; margin: 6px 0 2px; }
   #info { font-size: 12px; color: var(--sub); }
   #graph { display: block; width: 100%; height: 72px; margin: 6px 0; background: #000; border-radius: 8px; }
@@ -39,7 +38,7 @@
 <body>
 <main id="intro">
   <h1>Sit-up 数え方テスト</h1>
-  <p>新しい数え方を試すページです。本番のアプリや記録には影響しません。スマホを膝に挟んで、いつもの場所で試してください。</p>
+  <p>数え方がおかしいときに、原因を調べるページです。本番のアプリや記録には影響しません。スマホを膝に挟んで、いつもの場所で試してください。</p>
   <ol>
     <li>スタートを押して、5秒で寝る</li>
     <li>ピッと鳴ったら、10秒寝たまま動かない</li>
@@ -56,7 +55,7 @@
   <div id="line" hidden></div>
   <div id="box" hidden></div>
   <div id="hud">
-    <div id="counts"><div><b id="n-new">0</b>新しい数え方</div><div><b id="n-live">0</b>今の公開版</div></div>
+    <div id="counts"><div><b id="n">0</b>回</div></div>
     <div id="state"></div>
     <div id="info"></div>
     <canvas id="graph" width="720" height="144"></canvas>
@@ -75,8 +74,7 @@
   <button id="again">もう一度試す</button>
 </main>
 
-<script src="counter.js?v=2"></script>
-<script src="live-counter.js"></script>
-<script src="test.js"></script>
+<script src="../../counter.js"></script>
+<script src="test.js?v=2"></script>
 </body>
 </html>
