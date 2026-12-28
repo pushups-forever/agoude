@@ -1,4 +1,4 @@
-// 毎日の通知のON/OFF。腕立てアプリと腹筋アプリ、日本語版と英語版で共用。通知はアプリごとに別々にONにする。
+// 毎日の通知のON/OFF。腕立て・腹筋・ストレッチのアプリ、日本語版と英語版で共用。通知はアプリごとに別々にONにする。
 (() => {
   const SERVER = 'https://uoxlpsekjptygzngjmhn.supabase.co/functions/v1/push';
   const VAPID_PUBLIC_KEY = 'BE9aFzYkxbCN_CV_Sgt6Qs9jjG1Wi5oPedNDTi_7MDgqvsiehtKUOXsAzE1wnkeNj1JHE6Y981irEQKqXs71BEU';
@@ -184,7 +184,7 @@
       const d = new Date();
       const day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
       const sets = (JSON.parse(get(mode + '-log')) || {})[day] || [];
-      const state = { day, count: [].concat(sets).reduce((a, b) => a + b, 0), goal: parseInt(get(mode + '-goal')) || 0, gentle: Coach.gentle, lang: en ? 'en' : 'ja', times };
+      const state = { day, count: [].concat(sets).reduce((a, b) => a + b, 0), goal: parseInt(get(mode + '-goal')) || 0, gentle: Coach.gentle, lang: en ? 'en' : 'ja', times, mode };
       await (await caches.open('pushup-state')).put(new URL('state', root), new Response(JSON.stringify(state)));
     } catch (e) {}
   };

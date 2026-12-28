@@ -1,4 +1,4 @@
-// 煽り通知を表示する。腕立てアプリと腹筋アプリ、日本語版と英語版で共用。
+// 煽り通知を表示する。腕立て・腹筋・ストレッチのアプリ、日本語版と英語版で共用。
 // サーバーからは「時間だ」という合図だけが届く。文面は、この端末にある今日の回数を見て選ぶ。
 const TEXT = {
   ja: {
@@ -43,6 +43,47 @@ const TEXT = {
       '{n}回もできたね。胸を張って布団に入ろう。'
     ]
   },
+  stretch: {
+    zero: [
+      '体、今日も固まってるよ。',
+      '言い訳は聞いた。で、何秒伸ばした？',
+      'スマホ見る姿勢だけは柔らかいんだ。',
+      'つま先、ずっと待ってるけど。',
+      '10秒もできないの？10秒だよ？',
+      '昨日より硬くなってるよ。',
+      'もう通知やめようか？どうせ曲がらないし。'
+    ],
+    some: [
+      '{n}秒。もうそれで終わり？',
+      '{n}秒で満足なんだ。目標、いくつだっけ？',
+      'たった{n}秒？あくびの話してる？',
+      '{n}秒でやめるなら、目標のほう下げとく？'
+    ],
+    goal: [
+      '{n}秒やったんだ。で、もうそれで終わり？',
+      '目標達成。明日にはまた固まるけどね。',
+      '{n}秒か。明日は逃げるんでしょ？'
+    ]
+  },
+  stretchGentle: {
+    zero: [
+      '今日、10秒だけ一緒に伸びない？',
+      'おつかれさま。体、ほぐしていこう。',
+      '待ってるよ。無理はしないでね。',
+      '10秒できたら、今日はもう満点だよ。',
+      '寝る前に、ちょっとだけ伸びてみる？'
+    ],
+    some: [
+      '{n}秒も伸びたんだね。えらいよ。',
+      '今日は{n}秒。もう1セットいけたら最高だね。',
+      '{n}秒、ちゃんと見てたよ。いい調子。'
+    ],
+    goal: [
+      '{n}秒。目標達成、おめでとう。',
+      '目標達成だよ。今日はゆっくり休んでね。',
+      '{n}秒もできたね。体が喜んでるよ。'
+    ]
+  },
   en: {
     zero: [
       'Still not doing it?',
@@ -67,13 +108,15 @@ const TEXT = {
   }
 };
 
+const NAMES = { situp: 'Sit-up', stretch: 'Stretch' }; // 場所の名前で、どのアプリの通知か見分ける
+
 function dayKey(d) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
-// state: アプリが保存した { day, count, goal, gentle, lang, times }
+// state: アプリが保存した { day, count, goal, gentle, lang, times, mode }
 function pickMessage(state, now) {
-  const text = TEXT[state.lang === 'en' ? 'en' : state.gentle ? 'gentle' : 'ja'];
+  const text = TEXT[state.mode === 'stretch' ? (state.gentle ? 'stretchGentle' : 'stretch') : state.lang === 'en' ? 'en' : state.gentle ? 'gentle' : 'ja'];
   const n = state.day === dayKey(now) ? state.count : 0;
   const list = !n ? text.zero : state.goal && n >= state.goal ? text.goal : text.some;
   const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
@@ -97,7 +140,7 @@ self.addEventListener('push', e => {
   e.waitUntil((async () => {
     const state = await readState();
     const en = state.lang === 'en';
-    await self.registration.showNotification(self.registration.scope.endsWith('/situp/') ? 'Sit-up' : 'Push-up', {
+    await self.registration.showNotification(NAMES[self.registration.scope.split('/').at(-2)] || 'Push-up', {
       body: pickMessage(state, new Date()),
       lang: en ? 'en' : 'ja',
       icon: new URL('icon-192.png', self.registration.scope).href,

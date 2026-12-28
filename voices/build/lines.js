@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '../..');
 const src = fs.readFileSync(path.join(root, 'taunts.js'), 'utf8')
-  .replace('  return {\n    // mode', '  return { LINES, REST, END, END_BEST, GOAL, BEST, ALMOST_GOAL,\n    // mode');
+  .replace('  return {\n    // mode', '  return { LINES, STRETCH, STRETCH_MOVES, REST, END, END_BEST, GOAL, BEST, ALMOST_GOAL,\n    // mode');
 const T = vm.runInNewContext(src + ';Taunts', { document: { documentElement: { lang: 'ja' } } });
 const out = { ja: new Map(), en: new Map() };
 const add = (pair, tone, modes) => ['ja', 'en'].forEach((lang, i) => {
@@ -27,7 +27,12 @@ add(['アゴをつけろ', 'Chin on the screen!'], 'taunt', ['pushup']);
 add(['膝に挟んで、寝ろ', 'Phone between your knees. Lie down.'], 'taunt', ['situp']);
 add(['顔が映ってないぞ。スマホを顔に向けろ', "Can't see your face. Tilt the phone toward it."], 'taunt', ['situp']);
 add(['もっと上がれ', 'Higher.'], 'taunt', ['situp']);
-add(['覚悟しろ。うるさいぞ', "Get ready. I'm loud."], 'taunt', both);
+// ストレッチ（日本語だけ）。やさしく言わせるのは褒め・休憩・記録
+const each = (S, f) => Object.entries(S).forEach(([name, list]) => (name === 'AT' ? Object.values(list) : list).forEach(line => f(name, line)));
+each(T.STRETCH, (name, p) => add(p, ['PRAISE', 'BREAK', 'RECORD', 'GOAL', 'END_BEST'].includes(name) ? 'praise' : 'taunt', ['stretch']));
+Object.values(T.STRETCH_MOVES).forEach(S => each(S, (name, p) => add(p, name === 'PRAISE' ? 'praise' : 'taunt', ['stretch'])));
+['離れて、横向きに座れ', '離れて、こっちを向いて脚を開け'].forEach(line => add([line], 'taunt', ['stretch']));
+add(['覚悟しろ。うるさいぞ', "Get ready. I'm loud."], 'taunt', [...both, 'stretch']);
 // 優しいコーチ。セリフは coach.js と、app.js・situp.js の GENTLE にある
 const G = vm.runInNewContext(fs.readFileSync(path.join(root, 'coach.js'), 'utf8') + ';Gentle', { document: { documentElement: { lang: 'ja', dataset: {} } }, localStorage: { getItem: () => null } });
 const kind = (list, modes) => list.forEach(line => {
@@ -39,6 +44,9 @@ for (const mode of ['pushup', 'situp']) {
   kind([...L.ANY, ...L.EARLY, ...L.MIDDLE, ...L.LATE, ...Object.values(L.AT)], [mode + '-gentle']);
 }
 kind([...G.END_ZERO, ...G.END, ...G.END_BEST, G.ALMOST_GOAL, G.GOAL, G.BEST, G.HELLO], ['pushup-gentle', 'situp-gentle']);
+each(G.stretch, (name, line) => kind([line], ['stretch-gentle']));
+Object.values(G.stretchMoves).forEach(S => each(S, (name, line) => kind([line], ['stretch-gentle'])));
+kind([G.HELLO, '離れて、横向きに座ってね', '離れて、こっちを向いて脚を開いてね'], ['stretch-gentle']);
 kind([...G.REST, '膝に挟んで、ゆっくり寝てね', 'あとちょっとで線に届くよ', '顔が見えないよ。スマホを顔に向けてね'], ['situp-gentle']);
 kind(['アゴをつけてね'], ['pushup-gentle']);
 console.log(JSON.stringify({ ja: [...out.ja.values()], en: [...out.en.values()] }));
