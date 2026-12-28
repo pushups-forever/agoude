@@ -99,6 +99,11 @@ button:active { opacity: 0.75; }
 #legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
 #total { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); text-align: center; font-size: 15px; font-weight: 700; }
 
+/* もう一方のアプリへの入口 */
+#otherapp { display: flex; align-items: center; gap: 16px; margin-top: 12px; padding: 12px 16px; border-radius: 16px; background: var(--panel); color: var(--sub); text-decoration: none; font-size: 14px; line-height: 1.4; }
+#otherapp svg { flex: none; width: 84px; }
+#otherapp b { display: block; font-family: var(--num); font-weight: 400; font-size: 24px; line-height: 1.2; color: #fff; }
+#otherapp:active { opacity: 0.75; }
 #other { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 16px; color: #fff; font-size: 15px; font-weight: 700; text-underline-offset: 4px; }
 #credit { margin-top: 8px; font-size: 12px; text-align: center; color: #9a9aa6; }
 
