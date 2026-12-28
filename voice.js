@@ -1,6 +1,6 @@
 // 煽りを声で言う。日本語版と英語版で共用。
 // 声は voices/ にあらかじめ作ってある（作り方は voices/build/README.md）。無いセリフは黙って飛ばす。
-// 腹筋は寝ていて画面が読めないので最初からON、腕立てはこれまで通り最初はOFF。
+// 腹筋とストレッチは画面を読みにくいので最初からON、腕立てはこれまで通り最初はOFF。
 const Voice = (() => {
   const en = document.documentElement.lang === 'en';
   const READY = !en; // 英語は声を選び直している間、出さない
@@ -17,7 +17,7 @@ const Voice = (() => {
     if (!READY) return false;
     let v = null;
     try { v = localStorage.getItem(key()); } catch (e) {}
-    return v === null ? mode === 'situp' : v === '1';
+    return v === null ? mode !== 'pushup' : v === '1';
   }
   function render() {
     btn.setAttribute('aria-pressed', on());

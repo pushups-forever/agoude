@@ -1,7 +1,10 @@
-// 腕立てアプリと腹筋アプリ、日本語版と英語版で共用。
-// mode: 'pushup'（腕立て）か 'situp'（腹筋）。記録や設定はアプリごとに分けて、この名前を頭につけて保存する
+// 腕立て・腹筋・ストレッチのアプリ、日本語版と英語版で共用。
+// mode: 'pushup'（腕立て）、'situp'（腹筋）、'stretch'（前屈。回数ではなく秒数を数える）。記録や設定はアプリごとに分けて、この名前を頭につけて保存する
 const mode = document.documentElement.dataset.app;
-const camera = mode === 'situp'; // 腹筋はカメラで数える
+const camera = mode !== 'pushup'; // 腹筋とストレッチはカメラで数える
+const stretch = mode === 'stretch';
+const coach = mode === 'situp' ? Situp : stretch ? Stretch : null;
+const photos = mode === 'situp' ? FaceCard : stretch ? Growth : null; // セットのあとに見せる写真
 const STRICT = document.documentElement.lang === 'en' ? {
   idle: 'Chin on the screen!',
   today: ' reps', none: '0 reps today. What are you doing?', short: 'Not enough yet. One more set.', done: 'Not bad. Do it again tomorrow.',
@@ -13,15 +16,24 @@ const STRICT = document.documentElement.lang === 'en' ? {
   total: (best, all) => `ベスト ${best}回 ・ 合計 ${all}回`,
   goal: n => (plan || 'マイ') + '計画　1日 ' + n + '回'
 };
+if (stretch) Object.assign(STRICT, {
+  today: '秒', none: '今日はまだ0秒か。固まってるぞ', short: 'まだ硬い。もう1セット', done: 'ほぐれたな。明日もやらないと戻るぞ',
+  total: (best, all) => `ベスト ${best}秒 ・ 合計 ${all}秒`,
+  goal: n => (plan || 'マイ') + '計画　1日 ' + n + '秒'
+});
 const GENTLE = {
   ...STRICT,
   idle: 'アゴをつけてね',
   none: '今日はこれからだね。まずは1回、一緒にやろう', short: 'いい調子。もう1セットいけたら最高だね', done: '目標達成。今日のあなた、すごいよ',
   tagline: '来てくれてありがとう。<wbr>今日も一緒にやろう', finish: '今日はここまで（終わり）'
 };
+if (stretch) GENTLE.none = '今日はこれからだね。10秒だけ、一緒に伸びよう';
 // 今のコーチの言葉
 const text = key => (Coach.gentle ? GENTLE : STRICT)[key];
-const idleText = () => camera ? Situp.text('idle') : text('idle');
+const idleText = () => camera ? coach.text('idle') : text('idle');
+
+// 目標の [最初の値, ＋−で動く量, 上限]
+const [GOAL_START, GOAL_STEP, GOAL_MAX] = stretch ? [60, 10, 600] : [20, 1, 500];
 
 const countEl = document.getElementById('count');
 const msgEl = document.getElementById('msg');
@@ -86,6 +98,7 @@ function rep() {
   if (!log[k] || !log[k].length) log[k] = [0];
   log[k][log[k].length - 1]++;
   saveLog();
+  if (stretch) return; // 1秒ごとに鳴らすとうるさい。声かけは stretch.js が動きを見てする
   msgEl.textContent = Taunts.rep({ mode, count, today: sum(log[k]), goal, best: prevBest });
   Voice.say(msgEl.textContent);
   if (navigator.vibrate) navigator.vibrate(30); // Androidのみ対応
@@ -124,8 +137,8 @@ document.addEventListener('visibilitychange', () => {
 function startSet() {
   ensureAudio();
   if (!camera) return beginSet();
-  FaceCard.clear();
-  Situp.start(beginSet);
+  photos.clear();
+  coach.start(beginSet);
 }
 // 1セット開始：今日の記録に新しいセットを追加
 function beginSet() {
@@ -151,16 +164,16 @@ function beginSet() {
 startBtn.addEventListener('click', startSet);
 newSetBtn.addEventListener('click', startSet);
 finishBtn.addEventListener('click', () => {
-  if (camera && Situp.preparing) { Voice.stop(); Situp.stop(); resetTrain(); return; }
+  if (camera && coach.preparing) { Voice.stop(); coach.stop(); resetTrain(); return; }
   if (finished) return;
   finished = true;
-  if (camera) Situp.stop();
+  if (camera) coach.stop();
   document.documentElement.classList.remove('running');
   finishBtn.style.display = 'none';
   afterEl.style.display = 'flex';
-  msgEl.textContent = Taunts.end(mode, count, prevBest);
+  msgEl.textContent = stretch ? coach.endLine(count) : Taunts.end(mode, count, prevBest);
   Voice.say(msgEl.textContent, true);
-  if (camera) FaceCard.offer();
+  if (camera) photos.offer();
 });
 
 // トレーニング画面をスタート前に戻す
@@ -176,7 +189,7 @@ function resetTrain(message) {
 
 // 押してから待たせないように、顔検出と声を先に読んでおく
 function preload() {
-  if (camera) Situp.load().catch(() => {});
+  if (camera) coach.load().catch(() => {});
   const voice = Voice.load();
   if (voice) voice.catch(() => {});
 }
@@ -203,7 +216,7 @@ document.getElementById('gohome').addEventListener('click', () => show('home'));
 
 // タブ切り替え
 function show(name) {
-  if (camera) FaceCard.clear();
+  if (camera) photos.clear();
   Voice.stop();
   view = name;
   for (const k in views) views[k].classList.toggle('active', k === name);
@@ -219,7 +232,9 @@ function renderHome() {
   document.getElementById('today-total').innerHTML = `<b>${t}</b>${goal ? '/ ' + goal : ''}${text('today')}`;
   document.querySelector('#goalbar i').style.width = (goal ? Math.min(100, t / goal * 100) : 0) + '%';
   document.getElementById('today-msg').textContent =
-    t === 0 ? text('none') : t < (goal || 30) ? text('short') : text('done');
+    t === 0 ? text('none') : t < (goal || (stretch ? GOAL_START : 30)) ? text('short') : text('done');
+
+  if (stretch) { coach.renderHome(); Growth.renderHome(); }
 
   const chart = document.getElementById('chart');
   chart.innerHTML = '';
@@ -257,7 +272,7 @@ document.getElementById('gotrain').addEventListener('click', () => show('train')
 // ===== 目標・計画・初回の使い方 =====
 const PLAN_KEY = mode + '-plan';
 const SEEN_KEY = mode + '-onboarded';
-let goal = 0, plan = '', seen = false, draftGoal = 20;
+let goal = 0, plan = '', seen = false, draftGoal = GOAL_START;
 try { goal = parseInt(localStorage.getItem(mode + '-goal')) || 0; } catch (e) {}
 try { plan = localStorage.getItem(PLAN_KEY) || ''; } catch (e) {}
 try { seen = localStorage.getItem(SEEN_KEY) === '1'; } catch (e) {}
@@ -266,7 +281,7 @@ function renderGoalPill() {
   document.getElementById('goalpill').textContent = goal ? text('goal')(goal) : '';
 }
 function setDraft(n) {
-  draftGoal = Math.min(500, Math.max(1, n));
+  draftGoal = Math.min(GOAL_MAX, Math.max(GOAL_STEP, n));
   document.getElementById('goalnum').textContent = draftGoal;
 }
 function showOnboard(step) {
@@ -282,8 +297,8 @@ function finishOnboard() {
   renderHome();
   if (window.askNotify) askNotify();
 }
-document.getElementById('minus').addEventListener('click', () => setDraft(draftGoal - 1));
-document.getElementById('plus').addEventListener('click', () => setDraft(draftGoal + 1));
+document.getElementById('minus').addEventListener('click', () => setDraft(draftGoal - GOAL_STEP));
+document.getElementById('plus').addEventListener('click', () => setDraft(draftGoal + GOAL_STEP));
 document.getElementById('goalnext').addEventListener('click', () => {
   goal = draftGoal;
   plan = document.getElementById('planname').value.trim();
@@ -292,11 +307,11 @@ document.getElementById('goalnext').addEventListener('click', () => {
 });
 document.getElementById('howdone').addEventListener('click', finishOnboard);
 document.getElementById('goalchange').addEventListener('click', () => {
-  setDraft(goal || 20);
+  setDraft(goal || GOAL_START);
   document.getElementById('planname').value = plan;
   showOnboard('goal');
 });
-setDraft(goal || 20);
+setDraft(goal || GOAL_START);
 document.getElementById('planname').value = plan;
 renderCoach();
 resetTrain();

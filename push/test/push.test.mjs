@@ -59,3 +59,11 @@ test('VAPIDの署名が公開鍵で検証できる', async () => {
   assert.equal(JSON.parse(Buffer.from(c, 'base64url')).aud, 'https://fcm.googleapis.com')
   assert.ok(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pair.publicKey, Buffer.from(s, 'base64url'), Buffer.from(`${h}.${c}`)))
 })
+
+test('ストレッチは秒数の文面になる', () => {
+  for (const [gentle, key] of [[false, 'stretch'], [true, 'stretchGentle']]) for (const [count, list] of [[0, 'zero'], [20, 'some'], [60, 'goal']]) {
+    const s = { day: '2026-12-05', count, goal: 60, lang: 'ja', mode: 'stretch', gentle }
+    assert.ok(TEXT[key][list].map(t => t.replace('{n}', count)).includes(pickMessage(s, at(5, 12))))
+    assert.notEqual(pickMessage(s, at(5, 12)), pickMessage(s, at(5, 20)))
+  }
+})

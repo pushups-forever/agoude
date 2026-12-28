@@ -1,6 +1,6 @@
 # 声の作り直し方
 
-`taunts.js` のセリフを足したり変えたりしたら、ここで声を作り直す。作り直すまで、新しいセリフは画面に出るだけで声は出ない。
+`taunts.js` と `coach.js` のセリフを足したり変えたりしたら、ここで声を作り直す。作り直すまで、新しいセリフは画面に出るだけで声は出ない。
 
 1. 部品を1つのフォルダに入れて展開する（どれも無料で手に入る）
    - [voicevox_core 0.16.4](https://github.com/VOICEVOX/voicevox_core/releases) の Python 用 wheel
