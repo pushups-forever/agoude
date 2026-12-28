@@ -28,8 +28,14 @@ add(['膝に挟んで、寝ろ', 'Phone between your knees. Lie down.'], 'taunt'
 add(['顔が映ってないぞ。スマホを顔に向けろ', "Can't see your face. Tilt the phone toward it."], 'taunt', ['situp']);
 add(['もっと上がれ', 'Higher.'], 'taunt', ['situp']);
 // ストレッチ（日本語だけ）。やさしく言わせるのは褒め・休憩・記録
-const each = (S, f) => Object.entries(S).forEach(([name, list]) => (name === 'AT' ? Object.values(list) : list).forEach(line => f(name, line)));
-each(T.STRETCH, (name, p) => add(p, ['PRAISE', 'BREAK', 'RECORD', 'GOAL', 'END_BEST'].includes(name) ? 'praise' : 'taunt', ['stretch']));
+// {n} に角度が入るセリフは、言う範囲の数だけ作る
+const DEGREES = { GROW: [5, 30], WARMED: [5, 20] };
+const fill = (line, n) => Array.isArray(line) ? line.map(l => l && l.replace('{n}', n)) : line.replace('{n}', n);
+const each = (S, f) => Object.entries(S).forEach(([name, list]) => (name === 'AT' ? Object.values(list) : list).forEach(line => {
+  if (!DEGREES[name]) return f(name, line);
+  for (let n = DEGREES[name][0]; n <= DEGREES[name][1]; n++) f(name, fill(line, n));
+}));
+each(T.STRETCH, (name, p) => add(p, ['PRAISE', 'DONE', 'GROW', 'GROW_MAX', 'WARMED', 'RECORD', 'GOAL', 'END_BEST'].includes(name) ? 'praise' : 'taunt', ['stretch']));
 Object.values(T.STRETCH_MOVES).forEach(S => each(S, (name, p) => add(p, name === 'PRAISE' ? 'praise' : 'taunt', ['stretch'])));
 ['離れて、横向きに座れ', '離れて、こっちを向いて脚を開け'].forEach(line => add([line], 'taunt', ['stretch']));
 add(['覚悟しろ。うるさいぞ', "Get ready. I'm loud."], 'taunt', [...both, 'stretch']);

@@ -13,8 +13,16 @@ const Posture = (() => {
   const LEAST_DEG = 4;     // これだけでも倒れていれば、粘っている人とみなして数える
   const TRUST_MS = { zenkutsu: 15000, kaikyaku: 7000 }; // 前に倒れる動きがこれだけ読み取れなければ、本人を信じて数える
   const STEP_MS = 25000;   // 開脚で、数えないままこれだけたったら次の方向へ進む
-  const BREAK_SEC = 30;    // 続けて曲げるのはここまで。超えたら休ませる
-  const SIDE_SEC = 20;     // 開脚で、右・左・前それぞれを伸ばす秒数
+  // 1回の流れ。柔らかくするには1か所30〜120秒を2〜3セット、という国際的な専門家の合意（Warneke ほか 2025、Delphi 法）に合わせた。
+  // 前屈は 30秒×3。開脚は 前 → 右 → 左 を30秒ずつ2周（内ももは3方向とも伸びるので、合計3分）。null は休み
+  const PLAN = {
+    zenkutsu: ['front', null, 'front', null, 'front'],
+    kaikyaku: ['front', 'right', 'left', null, 'front', 'right', 'left']
+  };
+  const HOLD_SEC = 30, REST_SEC = 15;
+  // 測るたびにこれくらいはずれる（度）。これより小さい差は「伸びた」と言わない。front: 前屈 / side: 開脚の左右 / guess: 開脚の前（推定）
+  const MARGIN = { front: 5, side: 5, guess: 10 };
+  const BREATH_AT = [6, 16]; // 伸ばし始めてからこの秒数で、息のことを言う
   const LOST_MS = 3000;    // 深く曲げると体が隠れて一瞬見失う。これより短ければ、動いていないとみなす
   const LAST_SEC = 5;      // 残りがこの秒数になったら知らせる
   const DEG = 180 / Math.PI;
@@ -79,31 +87,41 @@ const Posture = (() => {
     return !seated ? 'SIT' : upright ? null : 'UP';
   }
 
-  // 1セットぶんの見張り番。best: 方向ごとのこれまでの最高 { front, right, left }（度。なければ 0）
+  // 1回ぶん（PLAN の最初から最後まで）の見張り番。best: 方向ごとのこれまでの最高 { front, right, left }（度。まだなければ undefined）
   // feed が返すもの: { second: 1秒たった, newRecord: その方向でこのセット一番の深さ, say: 言うこと（taunts.js の STRETCH の名前）, urgent: 途中でも切って言う }
   function makeCoach(move, best, startedAt) {
     const side = move === 'kaikyaku';
     let last = startedAt, spokeAt = startedAt, seenAt = startedAt, ready = null, readySince = 0, problem = null, problemAt = startedAt;
     let body = null, spread = 0, spreads = [], pitch = 0;
-    // 開脚は 前 → 右 → 左 の順に回す。前屈はずっと前
-    const STEPS = side ? ['front', 'right', 'left'] : ['front'];
-    let step = 0, stepSec = 0;
+    const plan = PLAN[move], sets = { front: [], right: [], left: [] }; // sets: 1セットごとの一番深い角度
+    let step = 0, stepSec = 0, restEnd = 0, setTop = null, finished = false;
     const record = { front: null, right: null, left: null }, beaten = {}, near = {};
     let bentMs = 0, bounces = 0, run = 0, longest = 0; // 振り返り用
-    let recent = [], deg = null, holding = false, held = 0, streak = 0, secLow = Infinity, seenThisSec = false;
+    let recent = [], deg = null, holding = false, held = 0, secLow = Infinity, seenThisSec = false;
     let trusted = null, base = side ? 0 : Infinity, stepAt = startedAt, hinted = 0, legsAt = null, torso = 0;
     let idleAt = startedAt, idleTop = -Infinity, ref = 0, anchor = 0, anchorAt = 0, stuck = 0, restUntil = 0;
     let bentSince = 0, straightAt = 0, bent = false, bentSaid = 0;
     let pivot = 0, dir = 1, turns = [];
 
-    const kind = () => !side ? 'front' : STEPS[step] === 'front' ? 'guess' : 'side';
+    const way = () => plan[step] || plan[step + 1]; // 休みの間は、次の方向
+    const kind = () => !side ? 'front' : way() === 'front' ? 'guess' : 'side';
+    // 見せる・記録する角度。前屈は、まっすぐ座って0度。後ろに傾いているとマイナスになる
+    const real = d => kind() === 'guess' ? Math.max(0, d - base) : kind() === 'side' ? Math.max(0, d) : d;
     // 起きた姿勢（base）からの角度で決める。左右は、まっすぐから。前屈で30度倒れていれば、起きたところを見ていなくても数える
     const start = () => kind() === 'side' ? 0 : base;
     const target = () => kind() === 'front' ? Math.min(start() + ENTER_DEG.front, 30) : start() + ENTER_DEG[kind()];
 
+    // 次へ進み、言うことを返す
     function nextStep(now) {
-      step = (step + 1) % STEPS.length;
-      stepSec = streak = held = hinted = 0;
+      if (setTop !== null) sets[way()].push(Math.round(setTop));
+      setTop = null;
+      longest = Math.max(longest, run);
+      run = 0;
+      const rested = !plan[step];
+      finished = step === plan.length - 1;
+      if (finished) return null;
+      step++;
+      stepSec = held = hinted = 0;
       trusted = null;
       base = side ? 0 : Infinity;
       stepAt = now;
@@ -113,6 +131,10 @@ const Posture = (() => {
       turns = [];
       idleAt = now;
       idleTop = -Infinity;
+      restUntil = now + 6000;
+      if (!plan[step]) { restEnd = now + REST_SEC * 1000; return 'PAUSE'; }
+      if (rested) return plan.indexOf(null, step) < 0 ? 'FINAL' : 'AGAIN';
+      return 'NEXT_' + way().toUpperCase();
     }
 
     // 座って構えたところを覚える。上半身の長さは、そのあとの脚の見間違いを捨てるのに使う
@@ -151,16 +173,16 @@ const Posture = (() => {
         return 90 - angle(sub(b.shoulder, b.hip), legsAt);
       }
       const lean = leanOf(b) - leanOf(ready);
-      if (STEPS[step] === 'right') return lean;
-      if (STEPS[step] === 'left') return -lean;
+      if (way() === 'right') return lean;
+      if (way() === 'left') return -lean;
       const p = pitchOf(b) - pitch;
       return Math.abs(lean) > 35 && Math.abs(lean) < 100 ? 0 : Math.min(90, p < -90 ? 90 : p); // 横に倒れているのは数えない
     }
 
     function watchKnees(b, now) {
       // 前屈は手前の脚を見る。開脚は両方見るが、倒れた側の脚と、前に深く倒れたときの脚は、体で隠れるので見ない
-      const names = !side ? [b.l.seen > b.r.seen ? 'l' : 'r'] : STEPS[step] === 'right' && deg > 15 ? ['l'] : STEPS[step] === 'left' && deg > 15 ? ['r']
-        : STEPS[step] === 'front' && deg - base > 40 ? [] : ['l', 'r'];
+      const names = !side ? [b.l.seen > b.r.seen ? 'l' : 'r'] : way() === 'right' && deg > 15 ? ['l'] : way() === 'left' && deg > 15 ? ['r']
+        : way() === 'front' && deg - base > 40 ? [] : ['l', 'r'];
       const bends = names.map(n => legOf(b, n)).filter(Boolean).map(g => g.bend);
       if (!bends.length) { bentSince = straightAt = 0; if (!names.length) bent = false; return; }
       const worst = Math.min(...bends);
@@ -188,20 +210,23 @@ const Posture = (() => {
 
     return {
       get ready() { return !!ready; },
-      get degree() { return deg === null ? null : Math.max(0, kind() === 'guess' ? deg - base : deg); },
+      get degree() { return deg === null ? null : real(deg); },
       get spread() { return spread; },
       get target() { return target(); },
-      get step() { return STEPS[step]; },
-      get left() { return Math.max(0, SIDE_SEC - stepSec); },
+      get step() { return way(); },
+      get left() { return plan[step] ? Math.max(0, HOLD_SEC - stepSec) : Math.max(0, Math.ceil((restEnd - last) / 1000)); },
+      get resting() { return !plan[step]; },
+      get finished() { return finished; },
+      get round() { const all = plan.filter(w => w === way()).length; return [plan.slice(0, step + 1).filter(w => w === way()).length + (plan[step] ? 0 : 1), all]; },
       get holding() { return holding; },
       get bent() { return bent; },
-      get record() { return record[STEPS[step]] || 0; },
+      get record() { return record[way()]; },
       get body() { return body; },
       // 終わったあとの振り返り。sit: 座って構えたときの体の起き具合（前屈だけ。マイナスは後ろに傾いている）
       get summary() {
         const sit = ready && !side ? Math.round(foldOf(ready, (ready.l.seen > ready.r.seen ? ready.l : ready.r).ankle)) : null;
         const deg = way => record[way] === null ? null : Math.round(record[way]); // null = その方向は数えていない
-        return { front: deg('front'), right: deg('right'), left: deg('left'), spread: Math.round(spread / 5) * 5, sit, bent: Math.round(bentMs / 1000), bounces, hold: Math.max(longest, run) };
+        return { front: deg('front'), right: deg('right'), left: deg('left'), spread: Math.round(spread / 5) * 5, sit, bent: Math.round(bentMs / 1000), bounces, hold: Math.max(longest, run), sets: Object.fromEntries(Object.entries(sets).map(([w, list]) => [w, w === way() && setTop !== null ? [...list, Math.round(setTop)] : list])), done: finished };
       },
       feed(b, now) {
         const dt = Math.min(now - last, 500), out = {};
@@ -212,11 +237,18 @@ const Posture = (() => {
           prepare(b, now, say);
           return out;
         }
+        if (finished) return out;
         const quiet = now - spokeAt;
+        if (!plan[step]) { // 休み
+          if (b) seenAt = now;
+          if (now >= restEnd) say(nextStep(now), true);
+          else if (restEnd - now < 9000 && restEnd - now > 6000 && quiet > 5000) say('CALM');
+          return out;
+        }
 
         if (!b) {
           if (now - seenAt > LOST_MS) {
-            if (holding) { holding = false; streak = held = 0; longest = Math.max(longest, run); run = 0; }
+            if (holding) { holding = false; held = 0; longest = Math.max(longest, run); run = 0; }
             idleAt = now;
             idleTop = -Infinity;
             if (now - seenAt > 5000 && quiet > 6000) say('LOST', true);
@@ -237,7 +269,7 @@ const Posture = (() => {
           if (trusted === 'lean' && deg - start() < 1) trusted = null; // 起き上がった
           if (!holding && (trusted || deg >= target())) {
             holding = true;
-            held = streak = stuck = 0;
+            held = stuck = 0;
             secLow = Infinity;
             ref = anchor = deg;
             anchorAt = now;
@@ -262,40 +294,40 @@ const Posture = (() => {
           held += dt;
           if (held >= 1000) {
             held -= 1000;
-            streak++;
             run++;
             stepSec++;
             out.second = true;
             // 一瞬だけ深く曲げたものは記録にしない（1秒の中で一番浅かったところを使う）
-            const way = STEPS[step];
-            const low = Math.max(0, kind() === 'guess' ? secLow - base : secLow);
-            if (seenThisSec && b && (record[way] === null || low > record[way] + 0.5)) {
-              record[way] = low;
-              out.newRecord = true;
-              if (best[way] && !beaten[way] && low >= best[way] + 1 && !out.say) { beaten[way] = true; say('RECORD', true); }
+            const w = way(), low = real(secLow);
+            if (seenThisSec && b) {
+              if (setTop === null || low > setTop) setTop = low;
+              if (record[w] === null || low > record[w] + 0.5) {
+                record[w] = low;
+                out.newRecord = true;
+                if (best[w] !== undefined && !beaten[w] && low >= best[w] + 2 && !out.say) { beaten[w] = true; say('RECORD', true); }
+              }
             }
             secLow = Infinity;
             seenThisSec = false;
-            if (side && stepSec >= SIDE_SEC) {
-              out.done = way; // 終わった方向。nextStep のあとは record などが次の方向のものになる
-              longest = Math.max(longest, run);
-              run = 0;
-              nextStep(now);
-              restUntil = now + 6000;
-              say('NEXT_' + STEPS[step].toUpperCase(), true);
+            if (stepSec >= HOLD_SEC) {
+              out.done = w; // 終わった方向。nextStep のあとは record などが次の方向のものになる
+              const next = nextStep(now);
+              if (next) say(next, true);
+              out.finished = finished;
               return out;
             }
-            if (side && stepSec === SIDE_SEC - LAST_SEC && !out.say) say('LAST', true);
-            if (!side && streak === BREAK_SEC) { streak = 0; restUntil = now + 15000; say('BREAK', true); }
+            if (stepSec === HOLD_SEC - LAST_SEC && !out.say) say('LAST', true);
+            else if (BREATH_AT.includes(stepSec) && !out.say && !bent) say('BREATH');
           }
           if (out.say || !b) return out;
-          const shown = Math.max(0, kind() === 'guess' ? deg - base : deg);
+          const shown = real(deg), top = best[way()];
           if (Math.abs(deg - anchor) > 3) { anchor = deg; anchorAt = now; stuck = 0; }
-          if (quiet < 4000 || now < restUntil) return out;
-          if (best[STEPS[step]] && !near[STEPS[step]] && shown < best[STEPS[step]] && best[STEPS[step]] - shown < 4) { near[STEPS[step]] = true; say('NEAR'); }
+          const soon = [...BREATH_AT, HOLD_SEC - LAST_SEC].some(s => s > stepSec && s - stepSec <= 3); // 息の案内や「あと5秒」に、かぶせない
+          if (quiet < 4000 || now < restUntil || soon) return out;
+          if (top !== undefined && !near[way()] && shown < top && top - shown < 4) { near[way()] = true; say('NEAR'); }
           else if (deg >= ref + 3) say('DEEPER');
           else if (deg <= ref - 4) say('BACK');
-          else if (now - anchorAt > 6000 && quiet > 5500) { say(++stuck % 3 === 0 ? 'LIMIT' : 'STUCK'); anchorAt = now; }
+          else if (now - anchorAt > 6000 && quiet > 5500) { say(++stuck % 2 === 0 ? 'LIMIT' : 'STUCK'); anchorAt = now; }
           else if (quiet > 6500) say('ANY');
           if (out.say) ref = deg;
           return out;
@@ -310,14 +342,15 @@ const Posture = (() => {
             trusted = leaning && kind() !== 'guess' ? 'lean' : 'blind';
             say('EASED', true);
           } else if (side && waited > STEP_MS) {
-            nextStep(now);
-            say('NEXT_' + STEPS[step].toUpperCase(), true);
-          } else if (quiet > 5000 && now > restUntil) say(hinted++ % 2 ? 'REST' : 'HINT_' + STEPS[step].toUpperCase());
+            const next = nextStep(now);
+            if (next) say(next, true);
+            out.finished = finished;
+          } else if (quiet > 5000 && now > restUntil) say(hinted++ % 2 ? 'REST' : 'HINT_' + way().toUpperCase());
         }
         return out;
       }
     };
   }
 
-  return { read, foldOf, leanOf, pitchOf, spreadOf, setupProblem, makeCoach, SIDE_SEC };
+  return { read, foldOf, leanOf, pitchOf, spreadOf, setupProblem, makeCoach, MARGIN };
 })();
