@@ -1,4 +1,4 @@
-// 腕立て中と終了時のセリフ。日本語版と英語版で共用。[日本語, 英語] の組で並べる。
+// 腕立て・腹筋の途中と終了時のセリフ。日本語版と英語版で共用。[日本語, 英語] の組で並べる。
 // 日本語の「|」は、そこで折り返してよい印（画面には出ない）。{n} には回数が入る。
 const Taunts = (() => {
   // いつでも出る
@@ -194,6 +194,103 @@ const Taunts = (() => {
     ['{n}回で更新。次の敵は|今日のお前だ', '{n}. New best. Now you have to beat this.']
   ];
 
+  const PUSHUP = { ANY, EARLY, MIDDLE, LATE, PRAISE, AT, END_ZERO };
+
+  // 腹筋モード。腕やアゴの話が出るものは差し替え、残りは腕立てと共用する
+  const SITUP = {
+    ANY: [
+      ['そんなんで終わり？', 'Is that all?'],
+      ['首で引っ張るな。腹で起きろ', 'Stop yanking your neck. Use your abs.'],
+      ['勢いで|ごまかしただろ', 'That was momentum, not abs.'],
+      ['お、起きた。|二度寝するなよ', "Oh, you're up. Don't go back to bed."],
+      ['近くで見ると|余裕ない顔だな', 'You look worse up close.'],
+      ['その顔、|誰にも見せるなよ', "Don't let anyone see that face."],
+      ['カメラ目線はいい。|腹に集中しろ', 'Stop posing. Start crunching.'],
+      ['今の、寝返りか？', 'Was that a sit-up or did you roll over?'],
+      ['腹筋が|留守だぞ', 'Your abs called in sick.'],
+      ['もっと上がれ', 'Higher.'],
+      ['ゆっくり下りろ。|落ちるな', "Lower yourself. Don't just drop."],
+      ['毎朝その勢いで|起きろよ', 'Wish you got out of bed like that.'],
+      ['腹筋割る前に|心が割れてるぞ', 'The only thing cracking is your spirit.'],
+      ['膝の方が|頑張ってるぞ', 'Your knees are doing more work than you.'],
+      ['スマホ落とすなよ。|根性も', "Don't drop the phone. Or the effort."],
+      ['目が合ったな。|次', 'We made eye contact. Next.'],
+      ['また会ったな。|遅かったじゃないか', 'You again. What took you so long?'],
+      ['息止めるな。|吐いて上がれ', 'Breathe out on the way up.'],
+      ['笑わせるな。|それが全力か', "That's your max? No way."],
+      ['言い訳は|終わってからにしろ', 'Save the excuses for later.'],
+      ['昨日の自分が|笑ってるぞ', "Yesterday's you is laughing."],
+      ['床と仲良くなるな', 'Stop making friends with the floor.'],
+      ['手で膝を|引っ張っただろ', 'Did you just pull on your knees?'],
+      ['腹筋に謝れ', 'Apologize to your abs.'],
+      ['見てるぞ。|カメラだからな', "I'm watching. Literally."],
+      ['楽な方に逃げるな', 'Stop looking for the easy way out.'],
+      ['今やめようとしただろ', 'You just thought about quitting.'],
+      ['お前の限界、浅いな', 'Your limit is adorable.'],
+      ['やめる理由を探すな', 'Stop shopping for excuses.'],
+      ['黙って次', 'Shut up. Next.']
+    ],
+    EARLY: [
+      ['もう疲れた顔するな。|映ってるぞ', "Don't look tired already. I can see you."],
+      ['まだ始まってもいない', "We haven't even started."],
+      ['一桁でドヤ顔するな', "Don't get cocky in single digits."],
+      ['これ、まだ挨拶な', 'This is just hello.'],
+      ['まさか二桁|いかないつもりか？', "You're not even going to hit ten?"],
+      ['起き上がっただけで|満足するな', 'Sitting up once is called waking up.'],
+      ['期待してないから、驚かせてみろ', 'I expect nothing. Surprise me.']
+    ],
+    MIDDLE: [
+      ['お、まだいたのか', "Oh, you're still here?"],
+      ['腹が熱い？|やっと始まったな', 'Abs burning? Now it starts.'],
+      ['みんなこの辺でやめる。お前もか？', 'Most people quit here. You too?'],
+      ['上がる高さ、|減ってきたぞ', "You're not coming up as high anymore."],
+      ['ここでやめたら|普通の人', "Stop here and you're average."],
+      ['きついのは知ってる。で？', "It's hard. And?"],
+      ['さっきより|顔が必死だな', 'Your face got a lot more desperate.']
+    ],
+    LATE: [
+      ['まだ動くのか。しぶといな', 'Still moving? Stubborn.'],
+      ['明日、笑うと|腹が痛いぞ。楽しみだな', "Laughing will hurt tomorrow. You're welcome."],
+      ['顔がやばいぞ。そのままいけ', 'Your face looks terrible. Keep going.'],
+      ['調子に乗るな。まだ途中だ', "Don't celebrate. You're not done."],
+      ['認めたくないが、悪くない', 'I hate to admit it. Not bad.'],
+      ['煽るネタが|減ってきたじゃないか', "You're running me out of insults."],
+      ['俺が止めるまで|止まるな', 'You stop when I say stop.']
+    ],
+    PRAISE: [
+      ['今の一回、完璧', 'That one was perfect.'],
+      ['いい顔してるじゃん', 'Now that is a good face.'],
+      ['え、うまくない？', "Wait, you're actually good at this."],
+      ['正直、見直した', "Honestly? I'm impressed."],
+      ['ちゃんと|腹で上がってる', 'That was all abs. Nice.'],
+      ['会うたびに|強くなってるな', 'You look stronger every time you come up.'],
+      ['今日来ただけで|えらい', 'Proud of you for showing up.'],
+      ['その調子。…今のは忘れろ', 'Keep it up. ...Forget I said that.'],
+      ['努力してるの、ちゃんと見てる', 'I see the work you put in.'],
+      ['最高。はい、褒めるの終わり', 'Amazing. OK, compliment over.']
+    ],
+    AT: { ...AT, 150: ['150回。|腹、まだあるか？', 'One fifty. Do you still have abs?'] },
+    END_ZERO: [
+      ['0回で終わりか。何もしてないだろ', "Zero reps and you're done? You did nothing."],
+      ['0回。|寝ただけだな', 'Zero. You just lay down.'],
+      ['膝に挟んだだけで|帰るのか', 'You held a phone with your knees. Congrats.']
+    ]
+  };
+  // 腹筋で寝たまま上がってこないとき
+  const REST = [
+    ['寝るな', 'Wake up.'],
+    ['おい、|そこは布団じゃない', "Hey. That's not a bed."],
+    ['天井に|何か書いてあるか？', 'Something interesting on the ceiling?'],
+    ['休んでいいって|誰が言った？', 'Who said you could rest?'],
+    ['顔、待ってるんだけど', "I'm waiting for that face."],
+    ['おやすみ。|って言うと思ったか？', 'Good night. Just kidding. Up.'],
+    ['床に|住むつもりか？', 'Do you live on the floor now?'],
+    ['起きろ。朝だぞ', 'Rise and shine.'],
+    ['死んだふりは|通じないぞ', "Playing dead won't work."],
+    ['膝だけ|頑張ってるな', 'Only your knees are working.']
+  ];
+  const LINES = { pushup: PUSHUP, situp: SITUP };
+
   const lang = document.documentElement.lang === 'en' ? 1 : 0;
   const text = (pair, n) => pair[lang].replaceAll('|', '\u200b').replace('{n}', n);
 
@@ -218,19 +315,21 @@ const Taunts = (() => {
   }
 
   return {
-    // count: このセットの回数 / today: 今日の合計 / goal: 1日の目標（未設定は0） / best: このセットより前の自己ベスト
-    rep({ count, today, goal, best }) {
+    // mode: 'pushup' か 'situp' / count: このセットの回数 / today: 今日の合計 / goal: 1日の目標（未設定は0） / best: このセットより前の自己ベスト
+    rep({ mode, count, today, goal, best }) {
+      const lines = LINES[mode];
       const praise = praiseTurn(count);
       if (goal && today === goal) return text(GOAL);
       if (best && count === best + 1) return text(BEST);
       if (goal && today === goal - 1) return text(ALMOST_GOAL);
-      if (AT[count]) return text(AT[count]);
-      if (praise) { praiseAt = 0; return text(draw(PRAISE)); }
-      const stage = count <= 10 ? EARLY : count <= 30 ? MIDDLE : LATE;
-      return text(draw(Math.random() < 0.4 ? stage : ANY));
+      if (lines.AT[count]) return text(lines.AT[count]);
+      if (praise) { praiseAt = 0; return text(draw(lines.PRAISE)); }
+      const stage = count <= 10 ? lines.EARLY : count <= 30 ? lines.MIDDLE : lines.LATE;
+      return text(draw(Math.random() < 0.4 ? stage : lines.ANY));
     },
-    end(count, best) {
-      return text(draw(count === 0 ? END_ZERO : count > best ? END_BEST : END), count);
+    rest() { return text(draw(REST)); },
+    end(mode, count, best) {
+      return text(draw(count === 0 ? LINES[mode].END_ZERO : count > best ? END_BEST : END), count);
     }
   };
 })();

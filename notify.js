@@ -182,8 +182,10 @@
     try {
       const d = new Date();
       const day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-      const sets = (JSON.parse(get('pushup-log')) || {})[day] || [];
-      const state = { day, count: [].concat(sets).reduce((a, b) => a + b, 0), goal: parseInt(get('pushup-goal')) || 0, lang: en ? 'en' : 'ja', times };
+      const total = mode => [].concat((JSON.parse(get(mode + '-log')) || {})[day] || []).reduce((a, b) => a + b, 0);
+      // 腕立てをしていない日は、腹筋の回数で見る（腹筋だけの日に「まだやらないの？」と言わない）
+      const mode = !total('pushup') && total('situp') ? 'situp' : 'pushup';
+      const state = { day, count: total(mode), goal: parseInt(get(mode + '-goal')) || parseInt(get('pushup-goal')) || 0, lang: en ? 'en' : 'ja', times };
       await (await caches.open('pushup-state')).put(new URL('state', root), new Response(JSON.stringify(state)));
     } catch (e) {}
   };
