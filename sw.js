@@ -1,4 +1,4 @@
-// 煽り通知を表示する。日本語版と英語版で共用。
+// 煽り通知を表示する。腕立てアプリと腹筋アプリ、日本語版と英語版で共用。
 // サーバーからは「時間だ」という合図だけが届く。文面は、この端末にある今日の回数を見て選ぶ。
 const TEXT = {
   ja: {
@@ -77,10 +77,10 @@ self.addEventListener('push', e => {
   e.waitUntil((async () => {
     const state = await readState();
     const en = state.lang === 'en';
-    await self.registration.showNotification('Push-up', {
+    await self.registration.showNotification(self.registration.scope.endsWith('/situp/') ? 'Sit-up' : 'Push-up', {
       body: pickMessage(state, new Date()),
       lang: en ? 'en' : 'ja',
-      icon: 'icon-192.png',
+      icon: new URL('icon-192.png', self.registration.scope).href,
       tag: 'pushup',
       renotify: true,
       data: { url: new URL(en ? 'en/' : './', self.registration.scope).href }

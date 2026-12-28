@@ -1,10 +1,10 @@
-// 毎日の通知のON/OFF。日本語版と英語版で共用。
+// 毎日の通知のON/OFF。腕立てアプリと腹筋アプリ、日本語版と英語版で共用。通知はアプリごとに別々にONにする。
 (() => {
   const SERVER = 'https://uoxlpsekjptygzngjmhn.supabase.co/functions/v1/push';
   const VAPID_PUBLIC_KEY = 'BE9aFzYkxbCN_CV_Sgt6Qs9jjG1Wi5oPedNDTi_7MDgqvsiehtKUOXsAzE1wnkeNj1JHE6Y981irEQKqXs71BEU';
-  const ON_KEY = 'pushup-notify';        // '1' = 利用者がONにした
-  const ASKED_KEY = 'pushup-notify-asked'; // '1' = 最初の画面で答えた
-  const TIMES_KEY = 'pushup-notify-times';  // '[720,1200]' = 通知の時刻（0時からの分）
+  const ON_KEY = mode + '-notify';        // '1' = 利用者がONにした
+  const ASKED_KEY = mode + '-notify-asked'; // '1' = 最初の画面で答えた
+  const TIMES_KEY = mode + '-notify-times';  // '[720,1200]' = 通知の時刻（0時からの分）
   const en = document.documentElement.lang === 'en';
   const T = en ? {
     on: 'Get roasted daily', onSub: 'You pick when',
@@ -65,6 +65,7 @@
   const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Tokyo';
+  const script = document.currentScript.src;
   const root = new URL(en ? '../' : './', location.href);
 
   function keyBytes(s) {
@@ -76,7 +77,7 @@
     if (!res.ok) throw new Error('server ' + res.status);
   }
   async function subscribe() {
-    await navigator.serviceWorker.register(new URL('sw.js', root), { scope: root.pathname });
+    await navigator.serviceWorker.register(new URL('sw.js', script), { scope: root.pathname });
     const reg = await navigator.serviceWorker.getRegistration(root.href);
     // 登録直後は有効になるまで待つ
     if (!reg.active) await navigator.serviceWorker.ready;
@@ -182,10 +183,8 @@
     try {
       const d = new Date();
       const day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-      const total = mode => [].concat((JSON.parse(get(mode + '-log')) || {})[day] || []).reduce((a, b) => a + b, 0);
-      // 腕立てをしていない日は、腹筋の回数で見る（腹筋だけの日に「まだやらないの？」と言わない）
-      const mode = !total('pushup') && total('situp') ? 'situp' : 'pushup';
-      const state = { day, count: total(mode), goal: parseInt(get(mode + '-goal')) || parseInt(get('pushup-goal')) || 0, lang: en ? 'en' : 'ja', times };
+      const sets = (JSON.parse(get(mode + '-log')) || {})[day] || [];
+      const state = { day, count: [].concat(sets).reduce((a, b) => a + b, 0), goal: parseInt(get(mode + '-goal')) || 0, lang: en ? 'en' : 'ja', times };
       await (await caches.open('pushup-state')).put(new URL('state', root), new Response(JSON.stringify(state)));
     } catch (e) {}
   };
