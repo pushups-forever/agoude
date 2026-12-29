@@ -6,16 +6,15 @@ const SquatPose = (() => {
   const RIGHT = { ear: 8, shoulder: 12, wrist: 16, hip: 24, knee: 26, ankle: 28, heel: 30, toe: 32 };
 
   // 深さは「太ももの角度」で見る。90 = まっすぐ立っている、0 = 太ももが床と水平、マイナス = 腰が膝より下。
-  // 本物のスクワットの動画と写真で試すと、見た目で太ももが床と平行なとき 11〜17度に出た。
-  // 20度を合格にしたら「かなり低く行かないと数えない」と言われたので、平行の手前（膝がしっかり曲がったところ）で合格にする。
-  // 体が少し斜めを向くだけでも実際より浅く出るので、そのぶんの余裕も要る
-  const LINE = { strict: 38, gentle: 50 }; // 優しいコーチは、もっと浅くても数える
+  // 本物のスクワットの動画と写真で試すと、見た目で太ももが床と平行なとき 11〜17度に出た。だから 20度までを合格にする。
+  // 38度までゆるめたこともあるが、数えにくかったのは腕が太ももを隠していたせいで、深さの基準は元のままがいいと言われた
+  const LINE = { strict: 20, gentle: 38 }; // 優しいコーチは、浅めでも数える
   const UP = 64, UP_KNEE = 135;    // 太ももと膝がここまで伸びたら、立ち上がったとみなす
   const SURE = 72;                 // ここまで伸びたら1コマで決める。それより手前は、2コマ続いたら立ち上がったとみなす
   const WIDE = 0.7;                // 肩の幅がこれより広く見えたら、正面を向きすぎ
   const DIP = 58;                  // これより曲げたら、1回やろうとしたとみなす
-  const TIERS = [14, 7];           // 浅かったとき: 合格まで14度より足りなければ「会釈」、7度より足りなければ「中腰」、それより近ければ「惜しい」
-  const DROP = 0.1;                // 腰が脚の長さのこれだけ下がっていなければ、足を上げただけなどとみなす
+  const TIERS = [50, 36];          // 浅かったとき: 50度より上は「会釈」、36度より上は「中腰」、それより下は「惜しい」
+  const DROP = 0.18;               // 腰が脚の長さのこれだけ下がっていなければ、足を上げただけなどとみなす
   const ARM = 0.2;                 // 手が腰や太ももに、脚の長さのこれより近ければ、腕が深さを隠しているとみなす
   const START_MS = 500;            // 横を向いて立ってからこれだけ待って始める
   const FAST_MS = 7;               // 立ってから合格の深さまで、1度あたりこれより短ければ、落ちるように下りている
@@ -29,7 +28,7 @@ const SquatPose = (() => {
     { name: 'head', bad: m => m.face < -65 && m.face > -130 },
     { name: 'fast', bad: m => m.fast }
   ];
-  const RANKS = [[-Infinity, 'フルしゃがみ'], [5, '平行'], [20.01, '空気イス'], [38.01, '中腰'], [50, '会釈']];
+  const RANKS = [[-Infinity, 'フルしゃがみ'], [5, '平行'], [20.01, '空気イス'], [36, '中腰'], [50, '会釈']];
   const rankOf = deg => RANKS.filter(([min]) => deg >= min).pop()[1];
 
   const DEG = 180 / Math.PI;
@@ -114,14 +113,14 @@ const SquatPose = (() => {
       const dropped = stand ? (hips - stand.hipY) / stand.leg : 1;
       phase = 'up';
       restAt = now;
-      if (dropped < DROP * (low <= line ? 1 : 0.7)) return; // 腰が下がっていない
+      if (dropped < DROP * (low <= line ? 1 : 0.4)) return; // 腰が下がっていない
       if (low > DIP) return;
       lastDepth = low;
       if (low > line) {
         shallow++;
         inRow++;
         out.shallow = true;
-        const tier = low > line + TIERS[0] ? 'BOW' : low > line + TIERS[1] ? 'HALF' : 'CLOSE';
+        const tier = low > TIERS[0] ? 'BOW' : low > TIERS[1] ? 'HALF' : 'CLOSE';
         // 腕が太ももを隠していると浅く見えることがあるので、先に腕を前に出させる
         const hid = samples.filter(s => s.arms).length > samples.length / 2;
         say(hid && inRow % 3 === 1 ? 'ARMS' : inRow % 6 === 5 ? 'EASY' : inRow % 3 === 0 ? 'SHALLOW_FIX' : tier, true);
@@ -212,7 +211,7 @@ const SquatPose = (() => {
             // 立ち上がりきらずに、また下りた
             if (deepAt) {
               turnedUp = Math.max(turnedUp, b.thigh);
-              if (!saidUp && turnedUp > line + 10 && turnedUp - b.thigh > 14) { saidUp = true; say('HALF_UP', true); }
+              if (!saidUp && turnedUp > 42 && turnedUp - b.thigh > 14) { saidUp = true; say('HALF_UP', true); }
               if (b.thigh <= line) turnedUp = -Infinity;
             }
             if (!stuck && now - downAt > STUCK_MS && now - spokeAt > 2500) { stuck = true; say('STUCK', true); }
