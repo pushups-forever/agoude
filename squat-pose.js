@@ -15,7 +15,8 @@ const SquatPose = (() => {
   const DIP = 58;                  // これより曲げたら、1回やろうとしたとみなす
   const TIERS = [50, 36];          // 浅かったとき: 50度より上は「会釈」、36度より上は「中腰」、それより下は「惜しい」
   const DROP = 0.18;               // 腰が脚の長さのこれだけ下がっていなければ、足を上げただけなどとみなす
-  const ARM = 0.2;                 // 手が腰や太ももに、脚の長さのこれより近ければ、腕が深さを隠しているとみなす
+  const REACH = 0.35;              // 手が肩より、脚の長さのこれだけ前にあれば、腕を前に伸ばしているとみなす。実写では、伸ばした人は0.67以上、ほかは0.26くらいまで
+  const ARMS_MS = 250;             // しゃがむ途中で、腕がこれだけ前に出ていなければ、その場で言う
   const START_MS = 500;            // 横を向いて立ってからこれだけ待って始める
   const FAST_MS = 7;               // 立ってから合格の深さまで、1度あたりこれより短ければ、落ちるように下りている
   const STUCK_MS = 4500, REST_MS = 7000;
@@ -39,12 +40,6 @@ const SquatPose = (() => {
   };
   const median = list => { const l = list.filter(v => v !== null).sort((a, b) => a - b); return l.length ? l[l.length >> 1] : NaN; };
 
-  // 点 p から線分 ab までの近さ
-  const away = (p, a, b) => {
-    const x = b.x - a.x, y = b.y - a.y, t = Math.max(0, Math.min(1, ((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y || 1)));
-    return dist(p, { x: a.x + x * t, y: a.y + y * t });
-  };
-
   // 1コマぶんの体の形。lm: 0〜1 の位置と visibility / vw, vh: 映像の大きさ
   function read(lm, world, vw, vh) {
     const at = i => ({ x: lm[i].x * vw, y: lm[i].y * vh, v: lm[i].visibility });
@@ -67,7 +62,7 @@ const SquatPose = (() => {
       shin: Math.atan2((K.x - A.x) * facing, A.y - K.y) * DEG,
       heel: Math.min(E.v, T.v) > 0.4 ? (T.y - E.y) / leg : null,
       face: Math.min(nose.v, ear.v) > 0.5 ? Math.atan2(ear.y - nose.y, (nose.x - ear.x) * facing) * DEG : null,
-      arms: away(near.wrist, H, K) < leg * ARM, // 手が腰や太ももに重なっている（腕を前に伸ばしていない）
+      front: near.wrist.v > 0.4 ? (near.wrist.x - S.x) * facing > leg * REACH : null, // 腕を前に伸ばしているか。手が見えなければ null
       wide: dist(l.shoulder, r.shoulder) / (dist(S, H) || 1), // 正面を向いているほど大きい
       whole: near.seen > 0.4 && [S, H, K, A].every(inside)
     };
@@ -80,6 +75,7 @@ const SquatPose = (() => {
     let phase = 'up', samples = [], upAt = 0, downAt = 0, deepAt = 0, turnedUp = -Infinity, stuck = false, restAt = startedAt;
     let stand = null, standing = [];           // 立っているときの腰と足首の高さ、かかとの傾き
     let reps = 0, shallow = 0, inRow = 0, thigh = null, prev = null, lastDepth = null, form = 'ok', saidUp = false, wasUp = false;
+    let armsOff = 0, armsAt = -Infinity, armsRow = 0, armsNext = 0, armsReps = 0, tried = 0; // 腕を下ろし始めたとき / 最後に言ったとき / 続けて言った回数 / 次に言うのは何回目からか / 腕を下ろしたまま数えた回数 / しゃがんだ回数
     const depths = [], faults = FAULTS.map(f => ({ ...f, row: 0, clean: 0, nags: 0, at: -Infinity, said: false, count: 0 }));
 
     const lows = () => { const l = samples.map(s => s.thigh).sort((a, b) => a - b); return l[Math.min(1, l.length - 1)]; }; // 見間違いの1コマに引っぱられないように、2番目に深いコマを使う
@@ -115,22 +111,26 @@ const SquatPose = (() => {
       restAt = now;
       if (dropped < DROP * (low <= line ? 1 : 0.4)) return; // 腰が下がっていない
       if (low > DIP) return;
+      const armsDown = samples.filter(s => s.front === false).length > samples.length / 2;
+      if (!armsDown) armsRow = armsNext = 0;
       lastDepth = low;
       if (low > line) {
         shallow++;
         inRow++;
         out.shallow = true;
         const tier = low > TIERS[0] ? 'BOW' : low > TIERS[1] ? 'HALF' : 'CLOSE';
-        // 腕が太ももを隠していると浅く見えることがあるので、先に腕を前に出させる
-        const hid = samples.filter(s => s.arms).length > samples.length / 2;
-        say(hid && inRow % 3 === 1 ? 'ARMS' : inRow % 6 === 5 ? 'EASY' : inRow % 3 === 0 ? 'SHALLOW_FIX' : tier, true);
+        // 腕が太ももを隠していると浅く見えることがあるので、先に腕を前に出させる。途中で言ったばかりなら、それを最後まで聞かせる
+        if (now - armsAt < 1500) return;
+        say(armsDown && inRow % 3 === 1 ? 'ARMS' : inRow % 6 === 5 ? 'EASY' : inRow % 3 === 0 ? 'SHALLOW_FIX' : tier, true);
         return;
       }
       reps++;
       inRow = 0;
       depths.push(low);
       out.rep = true;
+      if (armsDown) armsReps++;
       const word = judge();
+      if (now - armsAt < 1500) return;
       if (word) say(word, true);
       else if (reps % 10 === 8 && form === 'ok') say('CHECK', true);
       else if (low < -5 && reps % 7 === 3) say('DEEP', true);
@@ -148,6 +148,7 @@ const SquatPose = (() => {
       get summary() {
         const bad = {};
         for (const f of faults) if (f.count) bad[f.name] = f.count;
+        if (armsReps) bad.arms = armsReps;
         const mean = depths.length ? depths.reduce((a, b) => a + b) / depths.length : null;
         return { reps, shallow, mean: mean === null ? null : Math.round(mean), deepest: depths.length ? Math.round(Math.min(...depths)) : null, bad };
       },
@@ -182,7 +183,7 @@ const SquatPose = (() => {
             say('GO', true);
           } else {
             readySince = 0;
-            if (now - startedAt > 8000 && now - spokeAt > 6000) say(upright && b.wide >= WIDE ? 'TURN' : b.arms && asked++ % 2 ? 'ARMS' : 'STAND', true);
+            if (now - startedAt > 8000 && now - spokeAt > 6000) say(upright && b.wide >= WIDE ? 'TURN' : b.front === false && asked++ % 2 ? 'ARMS' : 'STAND', true);
             return out;
           }
         }
@@ -192,12 +193,14 @@ const SquatPose = (() => {
           if (standing.length > 12) standing.shift();
           stand = { hipY: median(standing.map(s => s.hipY)), heel: standing.some(s => s.heel !== null) ? median(standing.map(s => s.heel)) : null, leg: median(standing.map(s => s.leg)) };
         }
-        const sample = { now, thigh: b.thigh, lean: b.lean, shin: b.shin, heel: b.heel, face: b.face, arms: b.arms, hipY: b.near.hip.y };
+        const sample = { now, thigh: b.thigh, lean: b.lean, shin: b.shin, heel: b.heel, face: b.face, front: b.front, hipY: b.near.hip.y };
 
         if (phase === 'up') {
           if (upright) upAt = now;
           if (b.thigh < DIP + 4) {
             phase = 'down';
+            tried++;
+            armsOff = 0;
             samples = [sample];
             downAt = upAt || now;
             deepAt = 0;
@@ -208,6 +211,14 @@ const SquatPose = (() => {
           samples.push(sample);
           if (upright && (b.thigh >= SURE || wasUp)) finish(now, out, say);
           else {
+            // しゃがむ途中で腕が前に出ていない。3回続けて言っても出さなければ、重りを持っているなどの訳があるかもしれないので、間をあける
+            if (b.front !== false || b.thigh > DIP) armsOff = 0;
+            else if (!armsOff) armsOff = now;
+            else if (now - armsOff >= ARMS_MS && tried >= armsNext && now - armsAt > 2500) {
+              armsAt = now;
+              armsNext = tried + (++armsRow >= 3 ? 5 : 1);
+              say('ARMS_NOW', true);
+            }
             // 立ち上がりきらずに、また下りた
             if (deepAt) {
               turnedUp = Math.max(turnedUp, b.thigh);

@@ -19,7 +19,7 @@ const Squat = (() => {
     noCamera: 'カメラを開けないみたい。\u200bほかのアプリを閉じて\u200bもう一度押してね',
     failed: '体を見る部品を\u200b読み込めないみたい。\u200b電波を確認して\u200bもう一度押してね'
   };
-  const FORM = { lean: '体が倒れすぎ', heel: 'かかとが浮いてる', head: '下を向いてる', fast: '下りるのが速い' };
+  const FORM = { arms: '腕が下がってる', lean: '体が倒れすぎ', heel: 'かかとが浮いてる', head: '下を向いてる', fast: '下りるのが速い' };
   const text = key => (Coach.gentle ? GENTLE : STRICT)[key];
   const html = document.documentElement;
   const skel = document.getElementById('skel'), meter = document.getElementById('meter'), reviewEl = document.getElementById('review');
@@ -44,7 +44,7 @@ const Squat = (() => {
       g.setLineDash(dash ? [w * 1.6, w * 1.6] : []);
       for (const [ww, c] of [[w * 1.9, 'rgba(11,11,16,0.7)'], [w, color]]) { g.lineWidth = ww; g.strokeStyle = c; g.stroke(); }
     };
-    const { shoulder, hip, knee, ankle, heel, toe, ear } = b.near, YELLOW = '#ffd23e', down = coach.phase === 'down', deep = coach.deep;
+    const { shoulder, wrist, hip, knee, ankle, heel, toe, ear } = b.near, YELLOW = '#ffd23e', down = coach.phase === 'down', deep = coach.deep;
     const wrong = name => down && coach.form === name, main = deep ? '#ff4b3e' : '#fff';
     g.lineCap = g.lineJoin = 'round';
     if (coach.started) {
@@ -53,6 +53,8 @@ const Squat = (() => {
     }
     line([shoulder, hip], wrong('lean') ? YELLOW : main, width, wrong('lean'));
     line([hip, knee, ankle], main, width);
+    const off = down && b.front === false;
+    line([shoulder, wrist], off ? YELLOW : main, width * 0.8, off);
     line([heel, toe], wrong('heel') ? YELLOW : main, width * 0.8, wrong('heel'));
     if (wrong('head')) line([ear, shoulder], YELLOW, width * 0.8, true);
     g.setLineDash([]);
@@ -75,7 +77,7 @@ const Squat = (() => {
     const [label, value, small] = meter.children, down = coach.phase === 'down', deep = coach.deep, said = !down && now < verdictUntil;
     // 立ち上がった直後は、今の1回の深さを残して見せる
     const p = said ? coach.lastPercent : deep ? 100 : Math.min(99, coach.percent);
-    label.textContent = said ? verdict : !body ? '見えない' : deep ? 'そこだ。立て' : down ? 'もっと深く' : '深さ';
+    label.textContent = said ? verdict : !body ? '見えない' : deep ? 'そこだ。立て' : down ? body.front === false ? '腕を前に' : 'もっと深く' : '深さ';
     if (Coach.gentle && deep) label.textContent = 'そこ。立ってね';
     value.textContent = p + '%';
     small.textContent = best ? `自己ベスト ${best}回` : '100%で合格';
@@ -125,6 +127,7 @@ const Squat = (() => {
   // ===== 振り返り =====
   // 直すところを1つだけ選ぶ。痛みを我慢させることは書かない
   const FIX = {
+    arms: '腕が下がった回が{n}回。最初から最後まで、手を肩の高さで前に伸ばしたままにしよう。体が起きて、深く下りやすい。',
     lean: '体が前に倒れすぎた回が{n}回。腕を前に伸ばして、胸を正面の壁に見せるつもりで。',
     heel: 'かかとが浮いた回が{n}回。重心を足の真ん中に置いて、尻をもう少し後ろへ引こう。',
     head: '下を向いた回が{n}回。少し遠くの床を見ると、背中がまっすぐになりやすい。',
