@@ -52,7 +52,7 @@ const Situp = (() => {
   function load() {
     if (!detector) {
       detector = import(VENDOR + 'vision_bundle.mjs').then(m => m.FaceDetector.createFromOptions(
-        { wasmLoaderPath: VENDOR + 'vision_wasm_internal.js', wasmBinaryPath: VENDOR + 'vision_wasm_internal.wasm' },
+        { wasmLoaderPath: VENDOR + WASM_NAME + '.js', wasmBinaryPath: VENDOR + WASM_NAME + '.wasm' },
         { baseOptions: { modelAssetPath: VENDOR + 'blaze_face_short_range.tflite', delegate: 'CPU' }, runningMode: 'VIDEO', minDetectionConfidence: 0.5 }
       ));
       detector.catch(() => { detector = null; }); // 次に押したときに読み直す

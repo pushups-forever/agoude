@@ -65,7 +65,7 @@ const FaceCard = (() => {
   // 幅に収まるように折り返す。日本語は折り返してよい印、英語は空白で切る
   function wrap(g, text, width) {
     const lines = [''];
-    for (const part of text.split(en ? /(?<= )/ : /\u200b|(?<=[。、])/)) {
+    for (const part of text.replace(en ? / /g : /[。、]/g, '$&\u200b').split('\u200b')) {
       if (lines.at(-1) && g.measureText(lines.at(-1) + part).width > width) lines.push('');
       lines[lines.length - 1] += part;
     }
