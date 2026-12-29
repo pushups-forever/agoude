@@ -1,0 +1,219 @@
+// 横から映った体の関節から、プランクの姿勢（腰が落ちた・尻が上がった・膝がついた・崩れた）と震えを見て、数える秒と言うべきことを決める。プランクアプリ用。
+// 画面にもカメラにも触らないので、これだけで試せる。
+const PlankPose = (() => {
+  // MediaPipe の関節の番号。左右は本人から見た向き
+  const LEFT = { shoulder: 11, elbow: 13, wrist: 15, hip: 23, knee: 25, ankle: 27 };
+  const RIGHT = { shoulder: 12, elbow: 14, wrist: 16, hip: 24, knee: 26, ankle: 28 };
+
+  // どれも、肩から足首までの長さを1とした割合。プランクの写真約380枚で試して決めた。
+  // きれいな形の腰は 0〜0.08（肩と足首を結んだ線より少し上）に出た
+  const SAG = -0.045, SAG_OK = -0.025;   // 腰がこれより下なら「落ちてる」。OK より戻ったら直ったとみなす
+  const PIKE = 0.11, PIKE_OK = 0.09;     // 尻がこれより上なら「上がってる」
+  const KNEE = -0.045, KNEE_DEG = 158;   // 膝が線より下で、しかも曲がっていたら、床についている
+  const FLOOR = 0.13;                    // 肩が肘や手よりこれだけ高ければ、体を支えている。うつ伏せだと低い
+  const BAD_MS = 1200;     // 姿勢の崩れは、これだけ続いたら言う
+  const START_MS = 1200;   // 形ができてからこれだけ待って数え始める
+  const DOWN_MS = 700;     // 膝をつく・うつ伏せ・起き上がりが、これだけ続いたら「落ちた」
+  const BACK_MS = 6000;    // 落ちてから戻るのを待つ時間。過ぎたら終わり
+  const DROPS = 2;         // 1セットで戻ってよい回数
+  const LOST_MS = 2000, GONE_MS = 15000; // 見えなくなってから、数えるのを止めるまで / 終わりにするまで
+  const BREATH_EVERY = 25; // 秒。長く耐えていると息を止めやすい
+  // 震えの段階。始めの落ち着いているときの揺れの何倍か
+  const LEVELS = [[1.35, '鉄板'], [1.8, 'かまぼこ'], [2.4, 'こんにゃく'], [3.2, 'ゼリー'], [Infinity, 'プリン']];
+  const CALM_SEC = [2, 7]; // この間の揺れを、落ち着いているときの揺れとする
+  const SHAKY = 2;         // この段階（こんにゃく）から「震えてる」と言う
+
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const angle = (a, b, c) => {
+    const u = { x: a.x - b.x, y: a.y - b.y }, v = { x: c.x - b.x, y: c.y - b.y };
+    return Math.acos(Math.max(-1, Math.min(1, (u.x * v.x + u.y * v.y) / (Math.hypot(u.x, u.y) * Math.hypot(v.x, v.y) || 1)))) * 180 / Math.PI;
+  };
+  const median = list => [...list].sort((a, b) => a - b)[list.length >> 1];
+
+  // 1コマぶんの体の形。lm: 0〜1 の位置と visibility / vw, vh: 映像の大きさ
+  function read(lm, world, vw, vh) {
+    const at = i => ({ x: lm[i].x * vw, y: lm[i].y * vh, v: lm[i].visibility });
+    const limb = n => {
+      const s = {};
+      for (const k in n) s[k] = at(n[k]);
+      s.seen = Math.min(s.shoulder.v, s.hip.v, s.knee.v, s.ankle.v);
+      return s;
+    };
+    const l = limb(LEFT), r = limb(RIGHT), near = l.seen >= r.seen ? l : r; // カメラに近い側
+    const { shoulder: S, hip: H, knee: K, ankle: A } = near;
+    const len = dist(S, A) || 1;
+    const nx = (A.y - S.y) / len, ny = -(A.x - S.x) / len, up = ny <= 0 ? 1 : -1; // 肩と足首の線に直角で、上を向く向き
+    const above = p => ((p.x - S.x) * nx + (p.y - S.y) * ny) * up / len;
+    const inside = p => p.x > vw * 0.01 && p.x < vw * 0.99 && p.y > vh * 0.01 && p.y < vh * 0.99;
+    return {
+      l, r, near, len,
+      tilt: Math.abs(Math.atan2(A.y - S.y, Math.abs(A.x - S.x)) * 180 / Math.PI), // 0 = 横に水平
+      hip: above(H), knee: above(K), bend: angle(H, K, A),
+      support: (Math.max(l.elbow.y, l.wrist.y, r.elbow.y, r.wrist.y) - S.y) / len,
+      wide: dist(l.shoulder, r.shoulder) / len, // 正面を向いているほど大きい
+      whole: near.seen > 0.4 && [S, H, K, A].every(inside)
+    };
+  }
+
+  // 今の姿勢。plank: 数えてよい / knee: 膝をついている / flat: うつ伏せ / off: プランクではない
+  function poseOf(b) {
+    if (b.tilt > 38 || b.hip > 0.27 || b.hip < -0.2 || b.bend < 130) return b.tilt <= 38 && b.knee < KNEE ? 'knee' : 'off';
+    if (b.support < FLOOR) return 'flat';
+    return b.knee < KNEE && b.bend < KNEE_DEG ? 'knee' : 'plank';
+  }
+
+  // 1セットぶんの見張り番。best: これまでの最高の秒数（なければ0）
+  // feed が返すもの: { second: 1秒たった, say: 言うこと（taunts.js の PLANK の名前）, urgent: 途中でも切って言う, finished: 終わった }
+  function makeCoach(best, startedAt) {
+    let last = startedAt, spokeAt = startedAt, seenAt = startedAt, goodSince = 0, started = false, finished = false;
+    let holding = false, held = 0, sec = 0, downSince = 0, downAt = 0, drops = 0, asked = 0;
+    let recent = [], form = 'ok', wrong = null, wrongSince = 0, nagged = 0, nagAt = -Infinity;
+    let moves = [], calm = [], base = 0, shake = 0, level = 0, topLevel = 0, levelSince = 0, shakes = 0;
+    let pose = null, beaten = false;
+    const spent = { ok: 0, sag: 0, pike: 0 };
+
+    // 震え: 肩・腰・膝の動きの「がくがく」の大きさ。ゆっくり動いただけでは増えないように、速さの変わり方で見る
+    function watchShake(b, now) {
+      moves.push({ now, len: b.len, p: [b.near.shoulder, b.near.hip, b.near.knee] });
+      moves = moves.filter(m => now - m.now < 2000);
+      if (moves.length < 6) return;
+      let total = 0, n = 0;
+      for (let i = 2; i < moves.length; i++) for (let j = 0; j < 3; j++) {
+        const [a, c, d] = [moves[i - 2].p[j], moves[i - 1].p[j], moves[i].p[j]];
+        total += Math.min(1e-3, ((a.x - 2 * c.x + d.x) ** 2 + (a.y - 2 * c.y + d.y) ** 2) / b.len ** 2); // 見間違いの1コマに引っぱられないように上限をつける
+        n++;
+      }
+      shake = Math.sqrt(total / n);
+      if (sec >= CALM_SEC[0] && sec < CALM_SEC[1]) calm.push(shake);
+      else if (sec >= CALM_SEC[1] && !base && calm.length) base = Math.max(median(calm), 0.0012);
+      if (!base) return;
+      const now_ = LEVELS.findIndex(([max]) => shake / base < max);
+      if (now_ === level) { levelSince = now; return; }
+      if (now - levelSince < 1000) return; // 一瞬の揺れでは変えない
+      level = now_;
+      levelSince = now;
+      topLevel = Math.max(topLevel, level);
+    }
+
+    // 姿勢の崩れを見て、変わったら言う。直った・崩れた は、続いたときだけ
+    function watchForm(b, now, dt, say) {
+      const hip = median(recent.map(r => r.hip));
+      const is = form === 'sag' && hip < SAG_OK || hip < SAG ? 'sag' : form === 'pike' && hip > PIKE_OK || hip > PIKE ? 'pike' : 'ok';
+      spent[form] += dt;
+      if (is !== form) {
+        if (wrong !== is) { wrong = is; wrongSince = now; }
+        if (now - wrongSince < (is === 'ok' ? 600 : BAD_MS)) return;
+        const before = form;
+        form = is;
+        wrong = null;
+        if (is === 'ok') { if (before !== 'ok' && nagged) say('FIXED', true); return; }
+      } else wrong = null;
+      // 同じことを言い続けない。間をあけて言い、3回に1回は無理をさせない言葉にする
+      if (form !== 'ok' && now - nagAt > 9000 && now - spokeAt > 1800) {
+        nagAt = now;
+        say(++nagged % 3 === 0 && form === 'sag' ? 'EASY' : form.toUpperCase(), true);
+      }
+    }
+
+    return {
+      get started() { return started; },
+      get holding() { return holding; },
+      get form() { return form; },
+      get level() { return base ? level : -1; },
+      get shake() { return base ? shake / base : 0; },
+      get down() { return started && !holding && downAt ? Math.max(0, Math.ceil((BACK_MS - (last - downAt)) / 1000)) : null; },
+      get finished() { return finished; },
+      get summary() {
+        const all = spent.ok + spent.sag + spent.pike || 1;
+        return { hold: sec, good: Math.round(spent.ok / all * 100), sag: Math.round(spent.sag / 1000), pike: Math.round(spent.pike / 1000), drops, shake: base ? topLevel : null };
+      },
+      feed(b, now) {
+        const dt = Math.min(now - last, 500), out = {};
+        last = now;
+        if (finished) return out;
+        const say = (kind, urgent) => { out.say = kind; out.urgent = !!urgent; spokeAt = now; };
+        const quiet = now - spokeAt;
+        const seen = b && b.whole;
+        if (seen) seenAt = now;
+        pose = seen ? poseOf(b) : null;
+
+        // 形ができるのを待つ
+        if (!started) {
+          if (pose === 'plank' && b.wide < 0.4) {
+            if (!goodSince) goodSince = now;
+            if (now - goodSince < START_MS) return out;
+            started = holding = true;
+            levelSince = now;
+            say('GO', true);
+            return out;
+          }
+          goodSince = 0;
+          if (now - startedAt < 8000 || quiet < 6000) return out; // スマホを置いて構えるまで待つ
+          say(!seen ? asked++ % 2 ? 'FAR_WIDE' : 'FAR' : b.wide > 0.4 && b.tilt <= 38 ? 'TURN' : pose === 'knee' ? 'KNEE' : 'FORM', true);
+          return out;
+        }
+
+        if (!seen && downAt) { // 落ちたあと、スマホを取りに来たなど
+          if (now - downAt > BACK_MS) finished = out.finished = true;
+          return out;
+        }
+        if (!seen) {
+          const gone = now - seenAt;
+          moves = [];
+          if (gone > LOST_MS) holding = false;
+          else if (holding) held += dt; // 一瞬見失っただけなら、続いているとみなす
+          if (gone > GONE_MS) { finished = out.finished = true; return out; }
+          if (gone > LOST_MS + 1000 && quiet > 5000) say('LOST', true);
+          if (!holding) return out;
+        } else if (pose !== 'plank') {
+          moves = [];
+          if (!downSince) downSince = now;
+          if (now - downSince < DOWN_MS) return out; // 数えずに、少し様子を見る
+          if (holding || !downAt) {
+            holding = false;
+            downAt = now;
+            goodSince = 0;
+            if (++drops > DROPS) { finished = out.finished = true; return out; }
+            say(pose === 'knee' ? 'KNEE_DOWN' : 'DOWN', true);
+          }
+          goodSince = 0;
+          if (now - downAt > BACK_MS) finished = out.finished = true;
+          return out;
+        } else {
+          downSince = 0;
+          if (!holding) {
+            if (!goodSince) goodSince = now;
+            if (now - goodSince < 500) return out;
+            holding = true;
+            recent = [];
+            form = 'ok';
+            if (downAt) say('BACK', true);
+            downAt = 0;
+          }
+          recent.push({ now, hip: b.hip });
+          recent = recent.filter(r => now - r.now < 600);
+          watchForm(b, now, dt, say);
+          watchShake(b, now);
+          held += dt;
+        }
+
+        if (held >= 1000) {
+          held -= 1000;
+          sec++;
+          out.second = true;
+          if (best >= 10 && !beaten && sec === best + 1) { beaten = true; say('BEST', true); }
+          else if (best >= 15 && sec === best - 5) say('NEAR', true);
+          else if (sec % BREATH_EVERY === 13 && !out.say) say('BREATH');
+        }
+        // 震え始めたらすぐ言い、そのあとは震えている間、3回に2回は震えのことを言う
+        const shaking = base && level >= SHAKY;
+        if (!shaking) shakes = 0;
+        if (out.say || quiet < (shaking && !shakes ? 1800 : 4200)) return out;
+        say(shaking && ++shakes % 3 ? 'SHAKE' : 'ANY');
+        return out;
+      }
+    };
+  }
+
+  return { read, poseOf, makeCoach, LEVELS: LEVELS.map(l => l[1]) };
+})();
