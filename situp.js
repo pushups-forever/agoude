@@ -48,11 +48,16 @@ const Situp = (() => {
   const line = document.getElementById('camline');
   const dot = document.getElementById('camdot');
 
+  // SIMD という速い命令を使えるか。使えない iOS 16.4 より前のiPhoneなどには、使わない版を渡す（中身は、使える端末でしか通らない一番小さいプログラム）
+  function wasm() {
+    const probe = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]);
+    return VENDOR + (WebAssembly.validate(probe) ? 'vision_wasm_internal' : 'vision_wasm_nosimd_internal');
+  }
   let detector = null;
   function load() {
     if (!detector) {
       detector = import(VENDOR + 'vision_bundle.mjs').then(m => m.FaceDetector.createFromOptions(
-        { wasmLoaderPath: VENDOR + 'vision_wasm_internal.js', wasmBinaryPath: VENDOR + 'vision_wasm_internal.wasm' },
+        { wasmLoaderPath: wasm() + '.js', wasmBinaryPath: wasm() + '.wasm' },
         { baseOptions: { modelAssetPath: VENDOR + 'blaze_face_short_range.tflite', delegate: 'CPU' }, runningMode: 'VIDEO', minDetectionConfidence: 0.5 }
       ));
       detector.catch(() => { detector = null; }); // 次に押したときに読み直す

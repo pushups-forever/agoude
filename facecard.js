@@ -63,10 +63,12 @@ const FaceCard = (() => {
   }
 
   // 幅に収まるように折り返す。日本語は折り返してよい印、英語は空白で切る
+  // 正規表現の後読み (?<=) は使わない。iOS 16.4 より前のSafariではこのファイル全体が読めなくなり、アプリが最初の画面で固まる
   function wrap(g, text, width) {
     const lines = [''];
-    for (const part of text.split(en ? /(?<= )/ : /\u200b|(?<=[。、])/)) {
-      if (lines.at(-1) && g.measureText(lines.at(-1) + part).width > width) lines.push('');
+    for (const part of text.replace(en ? / /g : /[。、]/g, '$&\u200b').split('\u200b')) {
+      const last = lines[lines.length - 1];
+      if (last && part && g.measureText(last + part).width > width) lines.push('');
       lines[lines.length - 1] += part;
     }
     return lines.map(l => l.trim());

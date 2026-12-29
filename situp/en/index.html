@@ -43,6 +43,14 @@
   </div>
 </div>
 <div id="splash"><div><p>Welcome,<br>beast.</p></div></div>
+<script>
+// アプリが動き出せなかったとき（読み込み失敗など）に、最初の画面のまま固まらせない。古いブラウザでも動く書き方にしておく
+setTimeout(function () {
+  var s = document.getElementById('splash');
+  if (!s || s.className === 'hide') return;
+  s.firstChild.innerHTML = "<p>Couldn't load it.<br>Check your connection.</p><button class='primary' style='margin-top:28px' onclick='location.reload()'>Reload</button>";
+}, 10000);
+</script>
 
 <video id="cam" playsinline muted></video>
 <div id="camline" hidden></div>
@@ -125,9 +133,9 @@
 <script src="../../coach.js?v=4"></script>
 <script src="../../taunts.js?v=7"></script>
 <script src="../../counter.js"></script>
-<script src="../../situp.js?v=11"></script>
+<script src="../../situp.js?v=12"></script>
 <script src="../../voice.js?v=8"></script>
-<script src="../../facecard.js?v=3"></script>
+<script src="../../facecard.js?v=4"></script>
 <script src="../../app.js?v=4"></script>
 <script src="../../notify.js?v=5"></script>
 </body>
