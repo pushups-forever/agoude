@@ -41,7 +41,11 @@ Object.values(T.STRETCH_MOVES).forEach(S => each(S, (name, p) => add(p, name ===
 // プランク（日本語だけ）
 each(T.PLANK, (name, p) => add(p, ['PRAISE', 'BEST', 'GOAL', 'END_BEST'].includes(name) ? 'praise' : 'taunt', ['plank']));
 add(['離れて、横向きでプランクだ'], 'taunt', ['plank']);
-add(['覚悟しろ。うるさいぞ', "Get ready. I'm loud."], 'taunt', [...both, 'stretch', 'plank']);
+// スクワット（日本語だけ）
+each(T.LINES.squat, (name, p) => add(p, ['PRAISE', 'END_BEST', 'CHECK', 'DEEP'].includes(name) ? 'praise' : 'taunt', ['squat']));
+add(T.GOAL, 'praise', ['squat']); add(T.BEST, 'praise', ['squat']); add(T.ALMOST_GOAL, 'taunt', ['squat']);
+add(['離れて、横向きに立て'], 'taunt', ['squat']);
+add(['覚悟しろ。うるさいぞ', "Get ready. I'm loud."], 'taunt', [...both, 'stretch', 'plank', 'squat']);
 // 優しいコーチ。セリフは coach.js と、app.js・situp.js の GENTLE にある
 const G = vm.runInNewContext(fs.readFileSync(path.join(root, 'coach.js'), 'utf8') + ';Gentle', { document: { documentElement: { lang: 'ja', dataset: {} } }, localStorage: { getItem: () => null } });
 const kind = (list, modes) => list.forEach(line => {
@@ -58,6 +62,8 @@ Object.values(G.stretchMoves).forEach(S => each(S, (name, line) => kind([line], 
 kind([G.HELLO, '離れて、横向きに座ってね', '離れて、こっちを向いて脚を開いてね'], ['stretch-gentle']);
 each(G.plank, (name, line) => kind([line], ['plank-gentle']));
 kind([G.HELLO, '離れて、横向きでプランクしてね'], ['plank-gentle']);
+each(G.squat, (name, line) => kind([line], ['squat-gentle']));
+kind([G.HELLO, G.ALMOST_GOAL, G.GOAL, G.BEST, ...G.END_ZERO, ...G.END_BEST, '離れて、横向きに立ってね'], ['squat-gentle']);
 kind([...G.REST, '膝に挟んで、ゆっくり寝てね', 'あとちょっとで線に届くよ', '顔が見えないよ。スマホを顔に向けてね'], ['situp-gentle']);
 kind(['アゴをつけてね'], ['pushup-gentle']);
 console.log(JSON.stringify({ ja: [...out.ja.values()], en: [...out.en.values()] }));

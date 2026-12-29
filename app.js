@@ -1,11 +1,11 @@
-// 腕立て・腹筋・ストレッチ・プランクのアプリ、日本語版と英語版で共用。
-// mode: 'pushup'（腕立て）、'situp'（腹筋）、'stretch'（前屈と開脚）、'plank'（プランク）。ストレッチとプランクは、回数ではなく秒数を数える。記録や設定はアプリごとに分けて、この名前を頭につけて保存する
+// 腕立て・腹筋・ストレッチ・プランク・スクワットのアプリ、日本語版と英語版で共用。
+// mode: 'pushup'（腕立て）、'situp'（腹筋）、'stretch'（前屈と開脚）、'plank'（プランク）、'squat'（スクワット）。ストレッチとプランクは、回数ではなく秒数を数える。記録や設定はアプリごとに分けて、この名前を頭につけて保存する
 const mode = document.documentElement.dataset.app;
 const camera = mode !== 'pushup'; // 腕立て以外はカメラで数える
-const stretch = mode === 'stretch', plank = mode === 'plank';
+const stretch = mode === 'stretch', plank = mode === 'plank', squat = mode === 'squat';
 const timed = stretch || plank; // 秒数を数える
-const coach = mode === 'situp' ? Situp : stretch ? Stretch : plank ? Plank : null;
-const photos = mode === 'situp' ? FaceCard : stretch ? Growth : plank ? Plank.result : null; // セットのあとに見せる写真や振り返り
+const coach = mode === 'situp' ? Situp : stretch ? Stretch : plank ? Plank : squat ? Squat : null;
+const photos = mode === 'situp' ? FaceCard : stretch ? Growth : plank ? Plank.result : squat ? Squat.result : null; // セットのあとに見せる写真や振り返り
 const STRICT = document.documentElement.lang === 'en' ? {
   idle: 'Chin on the screen!',
   today: ' reps', none: '0 reps today. What are you doing?', short: 'Not enough yet. One more set.', done: 'Not bad. Do it again tomorrow.',
@@ -27,6 +27,7 @@ if (plank) Object.assign(STRICT, {
   total: (best, all) => `ベスト ${best}秒 ・ 合計 ${all}秒`,
   goal: n => (plan || 'マイ') + '計画　1日 ' + n + '秒'
 });
+if (squat) Object.assign(STRICT, { none: '今日はまだ0回か。椅子に負けてるぞ', short: 'まだ浅い。もう1セット', done: 'やるじゃん。明日の階段、気をつけろ' });
 const GENTLE = {
   ...STRICT,
   idle: 'アゴをつけてね',
@@ -241,7 +242,7 @@ function renderHome() {
   document.getElementById('today-msg').textContent =
     t === 0 ? text('none') : t < (goal || (timed ? GOAL_START : 30)) ? text('short') : text('done');
 
-  if (timed) coach.renderHome();
+  if (timed || squat) coach.renderHome();
   if (stretch) Growth.renderHome();
 
   const chart = document.getElementById('chart');

@@ -1,0 +1,25 @@
+/* スクワットアプリだけの見た目。共通の部分は app.css、カメラの画面と振り返りは stretch.css */
+[data-app="squat"].idle #count { display: none; }
+[data-app="squat"].idle:not(.running) #situp-how { display: flex; }
+.camera #count::after { content: "回"; }
+#meter { overflow: hidden; min-width: 270px; }
+#meter::after { content: ""; position: absolute; left: 0; bottom: 0; height: 10px; width: var(--p, 0%); background: #ffd23e; }
+#meter b { font-size: 88px; }
+#meter[data-state="good"] { background: #fff; color: #111; }
+#meter[data-state="good"] small { color: #555; }
+#meter[data-state="good"]::after { background: var(--red); }
+#meter[data-state="bad"] b, #meter[data-state="bad"] span { color: #ffd23e; }
+#meter small { padding-bottom: 6px; }
+#review { margin-top: 8px; }
+
+/* スマホを横向きに置いたとき: 回数は左下、深さは右上、セリフは下 */
+@media (orientation: landscape) and (max-height: 480px) {
+  .camera #meter { top: 10px; left: auto; right: 12px; transform: none; min-width: 190px; padding: 6px 16px 12px; }
+  .camera #meter span { font-size: 18px; }
+  .camera #meter b { font-size: 54px; }
+  .camera #count { flex: 1; align-self: flex-start; align-items: flex-start; font-size: 40vh; }
+  .camera #count::after { margin: 0.6em 0 0 8px; }
+  .camera #msg { min-height: 2.8em; }
+  .camera #controls { min-height: 0; }
+  .camera #finish { min-height: 48px; }
+}

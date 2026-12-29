@@ -1,4 +1,4 @@
-// 煽り通知を表示する。腕立て・腹筋・ストレッチ・プランクのアプリ、日本語版と英語版で共用。
+// 煽り通知を表示する。腕立て・腹筋・ストレッチ・プランク・スクワットのアプリ、日本語版と英語版で共用。
 // サーバーからは「時間だ」という合図だけが届く。文面は、この端末にある今日の回数を見て選ぶ。
 const TEXT = {
   ja: {
@@ -125,6 +125,28 @@ const TEXT = {
       '{n}秒もできたね。胸を張って布団に入ろう。'
     ]
   },
+  squat: {
+    zero: [
+      '今日、椅子に座ってばっかりじゃない？',
+      '言い訳は聞いた。で、何回しゃがんだ？',
+      'スマホ見る時間はあるんだ。',
+      '太もも、もう寝てるけど。',
+      '1回もできないの？1回だよ？',
+      '昨日の自分に負けてるよ。',
+      'もう通知やめようか？どうせ座ってるし。'
+    ],
+    some: [
+      '{n}回。もうそれで終わり？',
+      '{n}回で満足なんだ。目標、いくつだっけ？',
+      'たった{n}回？会釈の話してる？',
+      '{n}回でやめるなら、目標のほう下げとく？'
+    ],
+    goal: [
+      '{n}回やったんだ。で、もうそれで終わり？',
+      '目標達成。明日の階段、楽しみだね。',
+      '{n}回か。明日は逃げるんでしょ？'
+    ]
+  },
   en: {
     zero: [
       'Still not doing it?',
@@ -149,7 +171,7 @@ const TEXT = {
   }
 };
 
-const NAMES = { situp: 'Sit-up', stretch: 'Stretch', plank: 'Plank' }; // 場所の名前で、どのアプリの通知か見分ける
+const NAMES = { situp: 'Sit-up', stretch: 'Stretch', plank: 'Plank', squat: 'Squat' }; // 場所の名前で、どのアプリの通知か見分ける
 
 function dayKey(d) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -157,7 +179,7 @@ function dayKey(d) {
 
 // state: アプリが保存した { day, count, goal, gentle, lang, times, mode }
 function pickMessage(state, now) {
-  const text = TEXT[['stretch', 'plank'].includes(state.mode) ? state.mode + (state.gentle ? 'Gentle' : '') : state.lang === 'en' ? 'en' : state.gentle ? 'gentle' : 'ja'];
+  const text = TEXT[['stretch', 'plank'].includes(state.mode) ? state.mode + (state.gentle ? 'Gentle' : '') : state.mode === 'squat' && !state.gentle ? 'squat' : state.lang === 'en' ? 'en' : state.gentle ? 'gentle' : 'ja'];
   const n = state.day === dayKey(now) ? state.count : 0;
   const list = !n ? text.zero : state.goal && n >= state.goal ? text.goal : text.some;
   const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);

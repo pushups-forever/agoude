@@ -1,6 +1,6 @@
 """セリフの声を作って voices/*.bin にまとめる。手順は README.md。
 
-使い方: python build.py <部品のフォルダ> <作業フォルダ> [ja|en] [pushup|situp|pushup-gentle|situp-gentle|stretch|stretch-gentle|plank|plank-gentle ...]
+使い方: python build.py <部品のフォルダ> <作業フォルダ> [ja|en] [pushup|situp|pushup-gentle|situp-gentle|stretch|stretch-gentle|plank|plank-gentle|squat|squat-gentle ...]
 """
 import hashlib, io, json, struct, subprocess, sys, wave
 from concurrent.futures import ThreadPoolExecutor
@@ -9,7 +9,7 @@ from pathlib import Path
 HERE = Path(__file__).parent
 PARTS, WORK = Path(sys.argv[1]), Path(sys.argv[2])
 LANGS = sys.argv[3:4] or ['ja', 'en']
-PACKS = sys.argv[4:] or ['pushup', 'situp', 'pushup-gentle', 'situp-gentle', 'stretch', 'stretch-gentle', 'plank', 'plank-gentle']
+PACKS = sys.argv[4:] or ['pushup', 'situp', 'pushup-gentle', 'situp-gentle', 'stretch', 'stretch-gentle', 'plank', 'plank-gentle', 'squat', 'squat-gentle']
 
 # 読み間違えるセリフは、声にするときだけ書き方を変える。回数（{n}）は声では言わない
 READ = {
@@ -30,7 +30,7 @@ READ = {
 # 自動で付くアクセントが不自然なセリフは、読みとアクセントを手で決めてある（AquesTalk風記法: ' の前の音が高く、/ で区切る）
 ACCENT = json.loads((HERE / 'accent.json').read_text())
 def reading(key):
-    return READ.get(key) or key.replace('{n}回。', '').replace('{n}秒。', '').replace('{n}. ', '')
+    return READ.get(key) or key.replace('{n}回。', '').replace('{n}秒。', '').replace('{n}回で', 'それで').replace('{n}. ', '')
 
 def vary(key, low, high):  # セリフごとに少しずつ変えて、同じ調子が続かないようにする。作り直しても同じ値になる
     return low + (high - low) * hashlib.sha256(f'{low}{key}'.encode()).digest()[0] / 255
