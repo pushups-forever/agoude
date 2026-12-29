@@ -25,7 +25,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="腕立て伏せの回数を数えるシンプルなカウンターアプリ。スマホを床に置き、アゴが画面に触れるたびに回数が増える。セットごとの回数と自己ベストも確認できる。">
-<link rel="stylesheet" href="app.css?v=5">
+<link rel="stylesheet" href="app.css?v=6">
 <script data-goatcounter="https://pushup.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
@@ -54,7 +54,8 @@
     <div class="dots"><span></span><span class="on"></span></div>
   </div>
 </div>
-<div id="splash"><div><p>昨日の自分を、<br>一回でも超えろ。</p></div></div>
+<div id="splash"><div><p>昨日の自分を、<br>一回でも超えろ。</p><div id="slow" hidden><small>読み込みに時間がかかっています。</small><button type="button" onclick="location.reload()">もう一度読み込む</button></div></div></div>
+<script>setTimeout(function () { var s = document.getElementById("slow"); if (s) s.hidden = false; }, 9000);</script>
 
 <div id="train" class="view">
   <div id="guide">▼ スマホの画面に アゴ をつける ▼</div>
@@ -127,6 +128,7 @@
   <button class="tab" data-view="train"><svg class="icon" viewBox="1 1 22 22" aria-hidden="true"><path d="M7 6v12M17 6v12M3.5 9v6M20.5 9v6M7 12h10"/></svg>トレーニング</button>
 </nav>
 
+<script src="compat.js?v=1"></script>
 <script src="coach.js?v=4"></script>
 <script src="taunts.js?v=7"></script>
 <script src="voice.js?v=8"></script>

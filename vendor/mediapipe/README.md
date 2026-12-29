@@ -1,6 +1,6 @@
 腹筋アプリの顔検出と、ストレッチアプリの姿勢検出に使う部品。Google の MediaPipe（Apache License 2.0、LICENSE 参照）。
 
-- `vision_bundle.mjs` / `vision_wasm_internal.*`: npm の `@mediapipe/tasks-vision` 0.10.21
+- `vision_bundle.mjs` / `vision_wasm_internal.*`: npm の `@mediapipe/tasks-vision` 0.10.21。`nosimd` は、iOS 16.3 以前などの古い端末用（選ぶのは `compat.js`）
 - `blaze_face_short_range.tflite`: https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/
 - `pose_landmarker_full.task`（ストレッチだけが使う）: https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/
 
