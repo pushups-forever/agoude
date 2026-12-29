@@ -60,6 +60,12 @@ test('VAPIDの署名が公開鍵で検証できる', async () => {
   assert.ok(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pair.publicKey, Buffer.from(s, 'base64url'), Buffer.from(`${h}.${c}`)))
 })
 
+test('スクワットは専用の文面になる', () => {
+  const s = { day: '2026-12-05', count: 0, goal: 20, lang: 'ja', mode: 'squat' }
+  assert.ok(TEXT.squat.zero.includes(pickMessage(s, at(5, 12))))
+  assert.ok(TEXT.gentle.zero.includes(pickMessage({ ...s, gentle: true }, at(5, 12))))
+})
+
 test('ストレッチとプランクは秒数の文面になる', () => {
   for (const mode of ['stretch', 'plank']) for (const [gentle, key] of [[false, mode], [true, mode + 'Gentle']]) for (const [count, list] of [[0, 'zero'], [20, 'some'], [60, 'goal']]) {
     const s = { day: '2026-12-05', count, goal: 60, lang: 'ja', mode, gentle }
