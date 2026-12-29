@@ -1,5 +1,5 @@
-// 前面カメラで全身の関節を追う部分。ストレッチアプリが使う。映像はこの端末の中だけで処理し、送信しない。
-// text(名前): 画面と声の文 / begin(now): カメラが動き始めたとき / frame(body, now): 体を調べ終わるたび（映っていなければ null。形は posture.js の read） / end(): 止めたとき
+// 前面カメラで全身の関節を追う部分。ストレッチとプランクのアプリが使う。映像はこの端末の中だけで処理し、送信しない。
+// text(名前): 画面と声の文 / begin(now): カメラが動き始めたとき / frame(body, now): 体を調べ終わるたび（映っていなければ null）/ read: 関節から体の形を作る関数（なければ posture.js の read） / end(): 止めたとき
 const BodyCam = (() => {
   const VENDOR = new URL('vendor/mediapipe/', document.currentScript.src).href;
   const STALL_MS = 2500; // 映像がこれだけ止まったら、カメラを開き直す
@@ -17,7 +17,7 @@ const BodyCam = (() => {
     return detector;
   }
 
-  function create({ text, begin, frame: onFrame, end }) {
+  function create({ text, read = Posture.read, begin, frame: onFrame, end }) {
     // run: 今動いている1セット。止めたら null。待っている間に止められた処理は、run が変わったことで気づく
     let run = null, stream = null;
 
@@ -62,7 +62,7 @@ const BodyCam = (() => {
         let body;
         try {
           const found = det.detectForVideo(video, now);
-          body = found.landmarks[0] ? Posture.read(found.landmarks[0], found.worldLandmarks[0], video.videoWidth, video.videoHeight) : null;
+          body = found.landmarks[0] ? read(found.landmarks[0], found.worldLandmarks[0], video.videoWidth, video.videoHeight) : null;
         } catch (e) { // 検出は一度失敗すると失敗し続けるので、作り直す
           det = detector = null;
           load().then(d => { det = d; }, () => { if (run === mine) msgEl.textContent = text('failed'); });

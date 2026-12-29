@@ -1,0 +1,23 @@
+/* プランクアプリだけの見た目。共通の部分は app.css、カメラの画面と振り返りは stretch.css */
+[data-app="plank"].idle #count { display: none; }
+[data-app="plank"].idle:not(.running) #situp-how { display: flex; }
+/* 上の表示: 姿勢 / プルプル度。落ちたときは、戻るまでの残り秒数を大きな数字で出す */
+#meter b { font-family: inherit; font-weight: 900; font-size: 50px; line-height: 1.3; }
+#meter b.num { font-family: var(--num); font-weight: 400; font-size: 104px; line-height: 1.15; }
+#meter[data-level="3"] b:not(.num), #meter[data-level="4"] b:not(.num) { color: #ffd23e; animation: shake 0.12s linear infinite alternate; }
+@keyframes shake { from { transform: translateX(-3px) rotate(-1deg); } to { transform: translateX(3px) rotate(1deg); } }
+#review { margin-top: 8px; }
+
+/* スマホを横向きに置いたとき: 秒数は左下、プルプル度は右上、セリフは下 */
+@media (orientation: landscape) and (max-height: 480px) {
+  .camera #meter { top: 10px; left: auto; right: 12px; transform: none; min-width: 190px; padding: 6px 16px 8px; }
+  .camera #meter span { font-size: 18px; }
+  .camera #meter b { font-size: 34px; }
+  .camera #meter b.num { font-size: 60px; }
+  .camera #count { flex: 1; align-self: flex-start; align-items: flex-start; font-size: 40vh; }
+  .camera #count::after { margin: 0.6em 0 0 8px; }
+  .camera #msg { min-height: 2.8em; }
+  .camera #controls { min-height: 0; }
+  .camera #finish { min-height: 48px; }
+}
+@media (prefers-reduced-motion: reduce) { #meter b { animation: none !important; } }

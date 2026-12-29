@@ -1,10 +1,11 @@
-// 腕立て・腹筋・ストレッチのアプリ、日本語版と英語版で共用。
-// mode: 'pushup'（腕立て）、'situp'（腹筋）、'stretch'（前屈。回数ではなく秒数を数える）。記録や設定はアプリごとに分けて、この名前を頭につけて保存する
+// 腕立て・腹筋・ストレッチ・プランクのアプリ、日本語版と英語版で共用。
+// mode: 'pushup'（腕立て）、'situp'（腹筋）、'stretch'（前屈と開脚）、'plank'（プランク）。ストレッチとプランクは、回数ではなく秒数を数える。記録や設定はアプリごとに分けて、この名前を頭につけて保存する
 const mode = document.documentElement.dataset.app;
-const camera = mode !== 'pushup'; // 腹筋とストレッチはカメラで数える
-const stretch = mode === 'stretch';
-const coach = mode === 'situp' ? Situp : stretch ? Stretch : null;
-const photos = mode === 'situp' ? FaceCard : stretch ? Growth : null; // セットのあとに見せる写真
+const camera = mode !== 'pushup'; // 腕立て以外はカメラで数える
+const stretch = mode === 'stretch', plank = mode === 'plank';
+const timed = stretch || plank; // 秒数を数える
+const coach = mode === 'situp' ? Situp : stretch ? Stretch : plank ? Plank : null;
+const photos = mode === 'situp' ? FaceCard : stretch ? Growth : plank ? Plank.result : null; // セットのあとに見せる写真や振り返り
 const STRICT = document.documentElement.lang === 'en' ? {
   idle: 'Chin on the screen!',
   today: ' reps', none: '0 reps today. What are you doing?', short: 'Not enough yet. One more set.', done: 'Not bad. Do it again tomorrow.',
@@ -21,6 +22,11 @@ if (stretch) Object.assign(STRICT, {
   total: (best, all) => `ベスト ${best}秒 ・ 合計 ${all}秒`,
   goal: n => (plan || 'マイ') + '計画　1日 ' + n + '秒'
 });
+if (plank) Object.assign(STRICT, {
+  today: '秒', none: '今日はまだ0秒か。床が待ってるぞ', short: 'まだ柔らかい。もう1セット', done: '固まってきたな。明日も板になれ',
+  total: (best, all) => `ベスト ${best}秒 ・ 合計 ${all}秒`,
+  goal: n => (plan || 'マイ') + '計画　1日 ' + n + '秒'
+});
 const GENTLE = {
   ...STRICT,
   idle: 'アゴをつけてね',
@@ -28,12 +34,13 @@ const GENTLE = {
   tagline: '来てくれてありがとう。<wbr>今日も一緒にやろう', finish: '今日はここまで（終わり）'
 };
 if (stretch) GENTLE.none = '今日はこれからだね。10秒だけ、一緒に伸びよう';
+if (plank) GENTLE.none = '今日はこれからだね。10秒だけ、一緒にやろう';
 // 今のコーチの言葉
 const text = key => (Coach.gentle ? GENTLE : STRICT)[key];
 const idleText = () => camera ? coach.text('idle') : text('idle');
 
 // 目標の [最初の値, ＋−で動く量, 上限]
-const [GOAL_START, GOAL_STEP, GOAL_MAX] = stretch ? [90, 10, 600] : [20, 1, 500];
+const [GOAL_START, GOAL_STEP, GOAL_MAX] = stretch ? [90, 10, 600] : plank ? [60, 10, 600] : [20, 1, 500];
 
 const countEl = document.getElementById('count');
 const msgEl = document.getElementById('msg');
@@ -98,7 +105,7 @@ function rep() {
   if (!log[k] || !log[k].length) log[k] = [0];
   log[k][log[k].length - 1]++;
   saveLog();
-  if (stretch) return; // 1秒ごとに鳴らすとうるさい。声かけは stretch.js が動きを見てする
+  if (timed) return; // 1秒ごとに鳴らすとうるさい。声かけは stretch.js と plank.js が動きを見てする
   msgEl.textContent = Taunts.rep({ mode, count, today: sum(log[k]), goal, best: prevBest });
   Voice.say(msgEl.textContent);
   if (navigator.vibrate) navigator.vibrate(30); // Androidのみ対応
@@ -171,7 +178,7 @@ finishBtn.addEventListener('click', () => {
   document.documentElement.classList.remove('running');
   finishBtn.style.display = 'none';
   afterEl.style.display = 'flex';
-  msgEl.textContent = stretch ? coach.endLine(count) : Taunts.end(mode, count, prevBest);
+  msgEl.textContent = timed ? coach.endLine(count) : Taunts.end(mode, count, prevBest);
   Voice.say(msgEl.textContent, true);
   if (camera) photos.offer();
 });
@@ -232,9 +239,10 @@ function renderHome() {
   document.getElementById('today-total').innerHTML = `<b>${t}</b>${goal ? '/ ' + goal : ''}${text('today')}`;
   document.querySelector('#goalbar i').style.width = (goal ? Math.min(100, t / goal * 100) : 0) + '%';
   document.getElementById('today-msg').textContent =
-    t === 0 ? text('none') : t < (goal || (stretch ? GOAL_START : 30)) ? text('short') : text('done');
+    t === 0 ? text('none') : t < (goal || (timed ? GOAL_START : 30)) ? text('short') : text('done');
 
-  if (stretch) { coach.renderHome(); Growth.renderHome(); }
+  if (timed) coach.renderHome();
+  if (stretch) Growth.renderHome();
 
   const chart = document.getElementById('chart');
   chart.innerHTML = '';

@@ -1,6 +1,6 @@
 """セリフの声を作って voices/*.bin にまとめる。手順は README.md。
 
-使い方: python build.py <部品のフォルダ> <作業フォルダ> [ja|en] [pushup|situp|pushup-gentle|situp-gentle|stretch|stretch-gentle ...]
+使い方: python build.py <部品のフォルダ> <作業フォルダ> [ja|en] [pushup|situp|pushup-gentle|situp-gentle|stretch|stretch-gentle|plank|plank-gentle ...]
 """
 import hashlib, io, json, struct, subprocess, sys, wave
 from concurrent.futures import ThreadPoolExecutor
@@ -9,7 +9,7 @@ from pathlib import Path
 HERE = Path(__file__).parent
 PARTS, WORK = Path(sys.argv[1]), Path(sys.argv[2])
 LANGS = sys.argv[3:4] or ['ja', 'en']
-PACKS = sys.argv[4:] or ['pushup', 'situp', 'pushup-gentle', 'situp-gentle', 'stretch', 'stretch-gentle']
+PACKS = sys.argv[4:] or ['pushup', 'situp', 'pushup-gentle', 'situp-gentle', 'stretch', 'stretch-gentle', 'plank', 'plank-gentle']
 
 # 読み間違えるセリフは、声にするときだけ書き方を変える。回数（{n}）は声では言わない
 READ = {
