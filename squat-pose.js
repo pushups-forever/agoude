@@ -6,14 +6,18 @@ const SquatPose = (() => {
   const RIGHT = { ear: 8, shoulder: 12, hip: 24, knee: 26, ankle: 28, heel: 30, toe: 32 };
 
   // 深さは「太ももの角度」で見る。90 = まっすぐ立っている、0 = 太ももが床と水平、マイナス = 腰が膝より下。
-  // 本物のスクワットの動画と写真で試すと、見た目で太ももが床と平行なとき 11〜17度に出た。だから 20度までを合格にする
-  const LINE = { strict: 20, gentle: 38 }; // 優しいコーチは、浅めでも数える
-  const UP = 66, UP_KNEE = 145;    // 太ももと膝がここまで伸びたら、立ち上がったとみなす
+  // 本物のスクワットの動画と写真で試すと、見た目で太ももが床と平行なとき 11〜17度に出た。
+  // 20度を合格にしたら「かなり低く行かないと数えない」と言われたので、平行の手前（膝がしっかり曲がったところ）で合格にする。
+  // 体が少し斜めを向くだけでも実際より浅く出るので、そのぶんの余裕も要る
+  const LINE = { strict: 38, gentle: 50 }; // 優しいコーチは、もっと浅くても数える
+  const UP = 64, UP_KNEE = 135;    // 太ももと膝がここまで伸びたら、立ち上がったとみなす
+  const SURE = 72;                 // ここまで伸びたら1コマで決める。それより手前は、2コマ続いたら立ち上がったとみなす
+  const WIDE = 0.7;                // 肩の幅がこれより広く見えたら、正面を向きすぎ
   const DIP = 58;                  // これより曲げたら、1回やろうとしたとみなす
-  const TIERS = [50, 36];          // 浅かったとき: 50度より上は「会釈」、36度より上は「中腰」、それより下は「惜しい」
-  const DROP = 0.18;               // 腰が脚の長さのこれだけ下がっていなければ、足を上げただけなどとみなす
-  const START_MS = 900;            // 横を向いて立ってからこれだけ待って始める
-  const FAST_MS = 330;             // 立ってから合格の深さまでがこれより短ければ、落ちるように下りている
+  const TIERS = [14, 7];           // 浅かったとき: 合格まで14度より足りなければ「会釈」、7度より足りなければ「中腰」、それより近ければ「惜しい」
+  const DROP = 0.1;                // 腰が脚の長さのこれだけ下がっていなければ、足を上げただけなどとみなす
+  const START_MS = 500;            // 横を向いて立ってからこれだけ待って始める
+  const FAST_MS = 7;               // 立ってから合格の深さまで、1度あたりこれより短ければ、落ちるように下りている
   const STUCK_MS = 4500, REST_MS = 7000;
   const LOST_MS = 2000, GONE_MS = 20000; // 見えなくなってから、声をかけるまで / 終わりにするまで
   // 深く曲げたときの姿勢の崩れ。良い見本の動画8本では、体の倒れは45度以下、かかとの浮きは0.09以下、顔の向きは-58度以上だった
@@ -24,7 +28,7 @@ const SquatPose = (() => {
     { name: 'head', bad: m => m.face < -65 && m.face > -130 },
     { name: 'fast', bad: m => m.fast }
   ];
-  const RANKS = [[-Infinity, 'フルしゃがみ'], [5, '平行'], [20.01, '空気イス'], [36, '中腰'], [50, '会釈']];
+  const RANKS = [[-Infinity, 'フルしゃがみ'], [5, '平行'], [20.01, '空気イス'], [38.01, '中腰'], [50, '会釈']];
   const rankOf = deg => RANKS.filter(([min]) => deg >= min).pop()[1];
 
   const DEG = 180 / Math.PI;
@@ -68,7 +72,7 @@ const SquatPose = (() => {
     let last = startedAt, spokeAt = startedAt, seenAt = startedAt, readySince = 0, started = false, finished = false, asked = 0;
     let phase = 'up', samples = [], upAt = 0, downAt = 0, deepAt = 0, turnedUp = -Infinity, stuck = false, restAt = startedAt;
     let stand = null, standing = [];           // 立っているときの腰と足首の高さ、かかとの傾き
-    let reps = 0, shallow = 0, inRow = 0, thigh = null, prev = null, lastDepth = null, form = 'ok', saidUp = false;
+    let reps = 0, shallow = 0, inRow = 0, thigh = null, prev = null, lastDepth = null, form = 'ok', saidUp = false, wasUp = false;
     const depths = [], faults = FAULTS.map(f => ({ ...f, row: 0, clean: 0, nags: 0, at: -Infinity, said: false, count: 0 }));
 
     const lows = () => { const l = samples.map(s => s.thigh).sort((a, b) => a - b); return l[Math.min(1, l.length - 1)]; }; // 見間違いの1コマに引っぱられないように、2番目に深いコマを使う
@@ -79,7 +83,7 @@ const SquatPose = (() => {
       const low = lows(), bottom = samples.filter(s => s.thigh <= low + 12), m = {
         lean: median(bottom.map(s => s.lean)), over: median(bottom.map(s => s.lean - s.shin)), face: median(bottom.map(s => s.face)),
         heel: stand && stand.heel !== null ? median(bottom.map(s => s.heel === null ? null : s.heel - stand.heel)) : NaN,
-        fast: deepAt - downAt < FAST_MS && samples.length > 2
+        fast: deepAt - downAt < FAST_MS * (UP - line) && samples.length > 2
       };
       let fixed = false;
       for (const f of faults) {
@@ -97,18 +101,19 @@ const SquatPose = (() => {
 
     // 立ち上がったとき。数えるか、浅いと言うか
     function finish(now, out, say) {
-      const low = lows(), hips = samples.map(s => s.hipY).sort((a, b) => b - a)[Math.min(1, samples.length - 1)];
+      // 「ピッ」と鳴らした回は、必ず数える
+      const low = deepAt ? Math.min(lows(), line) : lows(), hips = samples.map(s => s.hipY).sort((a, b) => b - a)[Math.min(1, samples.length - 1)];
       const dropped = stand ? (hips - stand.hipY) / stand.leg : 1;
       phase = 'up';
       restAt = now;
-      if (dropped < DROP * (low <= line ? 1 : 0.4)) return; // 腰が下がっていない
+      if (dropped < DROP * (low <= line ? 1 : 0.7)) return; // 腰が下がっていない
       if (low > DIP) return;
       lastDepth = low;
       if (low > line) {
         shallow++;
         inRow++;
         out.shallow = true;
-        const tier = low > TIERS[0] ? 'BOW' : low > TIERS[1] ? 'HALF' : 'CLOSE';
+        const tier = low > line + TIERS[0] ? 'BOW' : low > line + TIERS[1] ? 'HALF' : 'CLOSE';
         say(inRow % 6 === 5 ? 'EASY' : inRow % 3 === 0 ? 'SHALLOW_FIX' : tier, true);
         return;
       }
@@ -160,7 +165,7 @@ const SquatPose = (() => {
 
         // 横を向いて立つのを待つ
         if (!started) {
-          if (upright && b.wide < 0.55 && Math.abs(b.lean) < 35) {
+          if (upright && b.wide < WIDE && Math.abs(b.lean) < 35) {
             if (!readySince) readySince = now;
             if (now - readySince < START_MS) return out;
             started = true;
@@ -168,7 +173,7 @@ const SquatPose = (() => {
             say('GO', true);
           } else {
             readySince = 0;
-            if (now - startedAt > 8000 && now - spokeAt > 6000) say(upright && b.wide >= 0.55 ? 'TURN' : 'STAND', true);
+            if (now - startedAt > 8000 && now - spokeAt > 6000) say(upright && b.wide >= WIDE ? 'TURN' : 'STAND', true);
             return out;
           }
         }
@@ -192,12 +197,12 @@ const SquatPose = (() => {
           } else if (now - restAt > REST_MS && now - spokeAt > REST_MS) say('REST');
         } else {
           samples.push(sample);
-          if (upright) finish(now, out, say);
+          if (upright && (b.thigh >= SURE || wasUp)) finish(now, out, say);
           else {
             // 立ち上がりきらずに、また下りた
             if (deepAt) {
               turnedUp = Math.max(turnedUp, b.thigh);
-              if (!saidUp && turnedUp > 42 && turnedUp - b.thigh > 14) { saidUp = true; say('HALF_UP', true); }
+              if (!saidUp && turnedUp > line + 10 && turnedUp - b.thigh > 14) { saidUp = true; say('HALF_UP', true); }
               if (b.thigh <= line) turnedUp = -Infinity;
             }
             if (!stuck && now - downAt > STUCK_MS && now - spokeAt > 2500) { stuck = true; say('STUCK', true); }
@@ -206,6 +211,7 @@ const SquatPose = (() => {
         // 合格の深さ。1コマだけの見間違いでは鳴らさない
         if (phase === 'down' && !deepAt && b.thigh <= line && prev !== null && prev <= line + 14 && stand && (b.near.hip.y - stand.hipY) / stand.leg > DROP) { deepAt = now; out.deep = true; }
         prev = b.thigh;
+        wasUp = upright;
         return out;
       }
     };
