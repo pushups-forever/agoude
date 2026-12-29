@@ -2,16 +2,30 @@
 // 画面にもカメラにも触らないので、これだけで試せる。
 const PlankPose = (() => {
   // MediaPipe の関節の番号。左右は本人から見た向き
-  const LEFT = { shoulder: 11, elbow: 13, wrist: 15, hip: 23, knee: 25, ankle: 27 };
-  const RIGHT = { shoulder: 12, elbow: 14, wrist: 16, hip: 24, knee: 26, ankle: 28 };
+  const LEFT = { ear: 7, shoulder: 11, elbow: 13, wrist: 15, hip: 23, knee: 25, ankle: 27 };
+  const RIGHT = { ear: 8, shoulder: 12, elbow: 14, wrist: 16, hip: 24, knee: 26, ankle: 28 };
 
   // どれも、肩から足首までの長さを1とした割合。プランクの写真約380枚で試して決めた。
   // きれいな形の腰は 0〜0.08（肩と足首を結んだ線より少し上）に出た
-  const SAG = -0.045, SAG_OK = -0.025;   // 腰がこれより下なら「落ちてる」。OK より戻ったら直ったとみなす
-  const PIKE = 0.11, PIKE_OK = 0.09;     // 尻がこれより上なら「上がってる」
+  // 直すところ。言う順（腰・腕・脚・頭）に並べる。bad: 崩れている / good: 直った（bad より少し厳しくして、境目で行ったり来たりしないようにする）
+  // arm: 床についた肘が肩の真下からずれている割合。+ は足の方、- は頭の方
+  // neck: 首の向き。0 = 背中の延長、+ は上 / face: 顔の向き。-90 = 真下、0 = 前
+  const FAULTS = [
+    { name: 'sag', bad: m => m.hip < -0.045, good: m => m.hip > -0.025 },
+    { name: 'pike', bad: m => m.hip > 0.11, good: m => m.hip < 0.09 },
+    { name: 'arm_back', bad: m => m.arm > 0.12, good: m => m.arm < 0.09 },
+    { name: 'arm_front', bad: m => m.arm < -0.06, good: m => m.arm > -0.045 },
+    { name: 'legs', bad: m => m.bend < 161, good: m => m.bend > 165 },
+    { name: 'head_up', bad: m => m.neck > 23 && m.face > -52 && m.face < 80, good: m => m.neck < 18 || m.face < -58 },
+    { name: 'head_down', bad: m => m.neck < -26 && m.face < -105, good: m => m.neck > -20 || m.face > -100 }
+  ];
   const KNEE = -0.045, KNEE_DEG = 158;   // 膝が線より下で、しかも曲がっていたら、床についている
   const FLOOR = 0.13;                    // 肩が肘や手よりこれだけ高ければ、体を支えている。うつ伏せだと低い
-  const BAD_MS = 1200;     // 姿勢の崩れは、これだけ続いたら言う
+  const BAD_MS = 1200;     // 腰の崩れは、これだけ続いたら言う
+  const PART_MS = 2000;    // 腕・脚・頭は、これだけ続いたら言う
+  const NAG_GAP = 5000;    // 指摘と指摘の間
+  const GIVE_UP = [3, 20000]; // 腕・脚・頭を3回言っても直らなければ、体のつくりや見間違いかもしれないので、20秒おきにして、ほかのセリフも言う
+  const CHECK_SEC = [8, 30]; // 最初に姿勢の点検を声に出す秒と、その後の間隔
   const START_MS = 1200;   // 形ができてからこれだけ待って数え始める
   const DOWN_MS = 700;     // 膝をつく・うつ伏せ・起き上がりが、これだけ続いたら「落ちた」
   const BACK_MS = 6000;    // 落ちてから戻るのを待つ時間。過ぎたら終わり
@@ -44,12 +58,19 @@ const PlankPose = (() => {
     const len = dist(S, A) || 1;
     const nx = (A.y - S.y) / len, ny = -(A.x - S.x) / len, up = ny <= 0 ? 1 : -1; // 肩と足首の線に直角で、上を向く向き
     const above = p => ((p.x - S.x) * nx + (p.y - S.y) * ny) * up / len;
+    // 頭の方を +x、上を +y にしたときの向き（度）
+    const along = p => -((p.x - S.x) * (A.x - S.x) + (p.y - S.y) * (A.y - S.y)) / len / len;
+    const dir = (from, to) => Math.atan2(above(to) - above(from), along(to) - along(from)) * 180 / Math.PI;
+    const nose = at(0), ear = near.ear, faceSeen = Math.min(nose.v, ear.v) > 0.5;
+    const E = near.elbow, W = near.wrist, forearm = Math.abs(W.y - E.y) < Math.abs(W.x - E.x); // 肘をついているか。腕を伸ばす形なら、腕の位置は見ない
     const inside = p => p.x > vw * 0.01 && p.x < vw * 0.99 && p.y > vh * 0.01 && p.y < vh * 0.99;
     return {
       l, r, near, len,
       tilt: Math.abs(Math.atan2(A.y - S.y, Math.abs(A.x - S.x)) * 180 / Math.PI), // 0 = 横に水平
       hip: above(H), knee: above(K), bend: angle(H, K, A),
       support: (Math.max(l.elbow.y, l.wrist.y, r.elbow.y, r.wrist.y) - S.y) / len,
+      arm: forearm && E.v > 0.5 ? (E.x - S.x) * Math.sign(A.x - S.x) / len : null,
+      neck: faceSeen ? dir(S, ear) : null, face: faceSeen ? dir(ear, nose) : null,
       wide: dist(l.shoulder, r.shoulder) / len, // 正面を向いているほど大きい
       whole: near.seen > 0.4 && [S, H, K, A].every(inside)
     };
@@ -67,10 +88,13 @@ const PlankPose = (() => {
   function makeCoach(best, startedAt) {
     let last = startedAt, spokeAt = startedAt, seenAt = startedAt, goodSince = 0, started = false, finished = false;
     let holding = false, held = 0, sec = 0, downSince = 0, downAt = 0, drops = 0, asked = 0;
-    let recent = [], form = 'ok', wrong = null, wrongSince = 0, nagged = 0, nagAt = -Infinity;
+    let recent = [], form = 'ok', nagAt = -Infinity;
+    const faults = FAULTS.map((f, i) => ({ ...f, hips: i < 2, on: false, since: 0, nags: 0, at: -Infinity }));
+    const tired = f => !f.hips && f.nags >= GIVE_UP[0];
     let moves = [], calm = [], base = 0, shake = 0, level = 0, topLevel = 0, levelSince = 0, shakes = 0;
     let pose = null, beaten = false;
-    const spent = { ok: 0, sag: 0, pike: 0 };
+    const spent = { ok: 0 };
+    for (const f of FAULTS) spent[f.name] = 0;
 
     // 震え: 肩・腰・膝の動きの「がくがく」の大きさ。ゆっくり動いただけでは増えないように、速さの変わり方で見る
     function watchShake(b, now) {
@@ -95,25 +119,37 @@ const PlankPose = (() => {
       topLevel = Math.max(topLevel, level);
     }
 
-    // 姿勢の崩れを見て、変わったら言う。直った・崩れた は、続いたときだけ
-    function watchForm(b, now, dt, say) {
-      const hip = median(recent.map(r => r.hip));
-      const is = form === 'sag' && hip < SAG_OK || hip < SAG ? 'sag' : form === 'pike' && hip > PIKE_OK || hip > PIKE ? 'pike' : 'ok';
-      spent[form] += dt;
-      if (is !== form) {
-        if (wrong !== is) { wrong = is; wrongSince = now; }
-        if (now - wrongSince < (is === 'ok' ? 600 : BAD_MS)) return;
-        const before = form;
-        form = is;
-        wrong = null;
-        if (is === 'ok') { if (before !== 'ok' && nagged) say('FIXED', true); return; }
-      } else wrong = null;
-      // 同じことを言い続けない。間をあけて言い、3回に1回は無理をさせない言葉にする
-      if (form !== 'ok' && now - nagAt > 9000 && now - spokeAt > 1800) {
-        nagAt = now;
-        say(++nagged % 3 === 0 && form === 'sag' ? 'EASY' : form.toUpperCase(), true);
+    // 姿勢の崩れを見て、どこがどう崩れているかを言う。直ったら、直ったと言う。直った・崩れた は、続いたときだけ
+    function watchForm(now, dt, say) {
+      const m = {};
+      for (const k of ['hip', 'arm', 'bend', 'neck', 'face']) {
+        const seen = recent.map(r => r[k]).filter(v => v !== null);
+        m[k] = seen.length ? median(seen) : NaN; // 見えないところは、崩れたとも直ったともみなさない
       }
+      spent[form] += dt;
+      let fixed = false;
+      faults.forEach(f => {
+        if (!(f.on ? f.good(m) : f.bad(m))) { f.since = 0; return; }
+        if (!f.since) f.since = now;
+        if (now - f.since < (f.on ? 600 : f.hips ? BAD_MS : PART_MS)) return;
+        f.on = !f.on;
+        f.since = 0;
+        if (!f.on) { if (f.said) fixed = true; f.said = false; }
+      });
+      const bad = faults.filter(f => f.on);
+      form = bad.length ? bad[0].name : 'ok';
+      if (!bad.length) { if (fixed) say('FIXED', true); return; }
+      if (now - nagAt < NAG_GAP || now - spokeAt < 1800) return;
+      // 言った回数の少ないものから。1回目は煽りながら場所を、2回目は直し方を言う。腰だけは3回に1回、無理をさせない言葉にする
+      const now_ = bad.filter(f => !f.since && !(tired(f) && now - f.at < GIVE_UP[1])); // 直りかけているものは言わない
+      if (!now_.length) return;
+      const f = now_.reduce((a, b) => b.nags < a.nags ? b : a), turn = f.nags++ % 3;
+      nagAt = f.at = now;
+      f.said = true;
+      say(f.name === 'sag' && turn === 2 ? 'EASY' : f.name.toUpperCase() + (turn ? '_FIX' : ''), true);
     }
+    // 腰・腕・頭が見えていて、崩れていないか
+    const allGood = () => form === 'ok' && !faults.some(f => f.since) && recent.length > 1 && recent.every(r => r.arm !== null && r.neck !== null);
 
     return {
       get started() { return started; },
@@ -124,8 +160,9 @@ const PlankPose = (() => {
       get down() { return started && !holding && downAt ? Math.max(0, Math.ceil((BACK_MS - (last - downAt)) / 1000)) : null; },
       get finished() { return finished; },
       get summary() {
-        const all = spent.ok + spent.sag + spent.pike || 1;
-        return { hold: sec, good: Math.round(spent.ok / all * 100), sag: Math.round(spent.sag / 1000), pike: Math.round(spent.pike / 1000), drops, shake: base ? topLevel : null };
+        const all = Object.values(spent).reduce((a, b) => a + b) || 1, bad = {};
+        for (const f of FAULTS) { const s = Math.round(spent[f.name] / 1000); if (s) bad[f.name] = s; }
+        return { hold: sec, good: Math.round(spent.ok / all * 100), bad, drops, shake: base ? topLevel : null };
       },
       feed(b, now) {
         const dt = Math.min(now - last, 500), out = {};
@@ -187,12 +224,13 @@ const PlankPose = (() => {
             holding = true;
             recent = [];
             form = 'ok';
+            for (const f of faults) { f.on = f.said = false; f.since = 0; }
             if (downAt) say('BACK', true);
             downAt = 0;
           }
-          recent.push({ now, hip: b.hip });
+          recent.push({ now, hip: b.hip, arm: b.arm, bend: b.bend, neck: b.neck, face: b.face });
           recent = recent.filter(r => now - r.now < 600);
-          watchForm(b, now, dt, say);
+          watchForm(now, dt, say);
           watchShake(b, now);
           held += dt;
         }
@@ -203,8 +241,10 @@ const PlankPose = (() => {
           out.second = true;
           if (best >= 10 && !beaten && sec === best + 1) { beaten = true; say('BEST', true); }
           else if (best >= 15 && sec === best - 5) say('NEAR', true);
-          else if (sec % BREATH_EVERY === 13 && !out.say) say('BREATH');
+          else if (sec % BREATH_EVERY === 13 && !out.say && form === 'ok') say('BREATH');
+          else if (sec % CHECK_SEC[1] === CHECK_SEC[0] && !out.say && form === 'ok') say(allGood() ? 'CHECK' : 'TIP');
         }
+        if (faults.some(f => f.on && !tired(f))) return out; // 直すところがある間は、ほかのことを言わない
         // 震え始めたらすぐ言い、そのあとは震えている間、3回に2回は震えのことを言う
         const shaking = base && level >= SHAKY;
         if (!shaking) shakes = 0;

@@ -19,7 +19,7 @@ const Plank = (() => {
     noCamera: 'カメラを開けないみたい。\u200bほかのアプリを閉じて\u200bもう一度押してね',
     failed: '体を見る部品を\u200b読み込めないみたい。\u200b電波を確認して\u200bもう一度押してね'
   };
-  const FORM = { ok: 'いい姿勢', sag: '腰が落ちてる', pike: '尻が上がってる' };
+  const FORM = { ok: 'いい姿勢', sag: '腰が落ちてる', pike: '尻が上がってる', arm_back: '肘が足の方にずれてる', arm_front: '肘が前に出すぎ', legs: '膝が曲がってる', head_up: '顔が上がってる', head_down: '頭が下がってる' };
   const text = key => (Coach.gentle ? GENTLE : STRICT)[key];
   const html = document.documentElement;
   const skel = document.getElementById('skel'), meter = document.getElementById('meter'), reviewEl = document.getElementById('review');
@@ -36,7 +36,7 @@ const Plank = (() => {
     Voice.say(line, urgent);
   }
 
-  // 体の線。数えている間は赤、腰が落ちたり尻が上がったりしたら黄色の点線。まっすぐの目安を白い細線で引く
+  // 体の線。数えている間は赤、直すところは黄色の点線。正しい位置の目安を白い細線で引く
   function drawBody(g, b, at, width) {
     const line = (points, color, w, dash) => {
       g.beginPath();
@@ -44,11 +44,16 @@ const Plank = (() => {
       g.setLineDash(dash ? [w * 1.6, w * 1.6] : []);
       for (const [ww, c] of [[w * 1.9, 'rgba(11,11,16,0.7)'], [w, color]]) { g.lineWidth = ww; g.strokeStyle = c; g.stroke(); }
     };
-    const { shoulder, elbow, wrist, hip, knee, ankle } = b.near, bad = coach.form !== 'ok';
+    const { ear, shoulder, elbow, wrist, hip, knee, ankle } = b.near, form = coach.form, bad = form !== 'ok';
+    const wrong = name => coach.holding && form.startsWith(name), YELLOW = '#ffd23e';
     g.lineCap = g.lineJoin = 'round';
-    line([shoulder, elbow, wrist], '#fff', width);
-    if (bad) line([shoulder, ankle], '#fff', width / 3);
-    line([shoulder, hip, knee, ankle], !coach.holding ? '#fff' : bad ? '#ffd23e' : '#ff4b3e', width, bad);
+    const hips = wrong('sag') || wrong('pike');
+    if (wrong('arm')) line([shoulder, { x: shoulder.x, y: Math.max(elbow.y, wrist.y) }], '#fff', width / 3); // 肩の真下
+    line([shoulder, elbow, wrist], wrong('arm') ? YELLOW : '#fff', width, wrong('arm'));
+    if (hips) line([shoulder, ankle], '#fff', width / 3);
+    if (wrong('head')) line([ear, shoulder], YELLOW, width, true);
+    line([shoulder, hip, knee, ankle], !coach.holding ? '#fff' : hips ? YELLOW : bad ? '#fff' : '#ff4b3e', width, hips);
+    if (wrong('legs')) line([hip, knee, ankle], YELLOW, width, true);
     g.setLineDash([]);
   }
   function show(body, now) {
@@ -93,7 +98,7 @@ const Plank = (() => {
       // 姿勢の指摘は、秒数のセリフより先に言う
       if (did.say && !(line && !did.urgent)) line = Taunts.plank(did.say, count);
       if (/^(GO|BACK|FIXED|BEST)$/.test(did.say)) beep(880);
-      if (/^(DOWN|KNEE|KNEE_DOWN|SAG|PIKE|LOST)$/.test(did.say)) beep(330);
+      if (/^(DOWN|KNEE|KNEE_DOWN|LOST|(SAG|PIKE|ARM_|LEGS|HEAD_).*)$/.test(did.say)) beep(330);
       talk(line, urgent);
       if (did.finished) { beep(330); finishBtn.click(); }
     },
@@ -107,16 +112,26 @@ const Plank = (() => {
 
   // ===== 振り返り =====
   // 直すところを1つだけ選ぶ。痛みを我慢させることは書かない
+  const FIX = {
+    sag: '腰が落ちていた時間が{n}秒。尻を締めて、おへそを背中に近づけるつもりで。腰が反る前に終わるのも正解。',
+    pike: '尻が上がっていた時間が{n}秒。尻を少し下げて、頭からかかとまで一直線にすると、腹に効く。',
+    arm_back: '肘が足の方にずれていた時間が{n}秒。始める前に、肘を肩の真下に置き直そう。肩が楽になる。',
+    arm_front: '肘が前に出すぎていた時間が{n}秒。肘を肩の真下に置くと、腹に力が入りやすい。',
+    legs: '膝が曲がっていた時間が{n}秒。かかとを後ろに押し出すと、脚までまっすぐになる。',
+    head_up: '顔が上がっていた時間が{n}秒。両手の間の床を見ると、首が楽になる。',
+    head_down: '頭が下がっていた時間が{n}秒。頭のてっぺんを前に伸ばして、首を背中の延長にしよう。'
+  };
+  const badOf = d => d.bad || { ...(d.sag && { sag: d.sag }), ...(d.pike && { pike: d.pike }) }; // 前の版の記録には bad がない
   function advice(d) {
-    if (d.sag >= 3 && d.sag >= d.pike) return `腰が落ちていた時間が${d.sag}秒。おへそを背中に近づけるつもりで。腰が反る前に終わるのも正解。`;
-    if (d.pike >= 3) return `尻が上がっていた時間が${d.pike}秒。頭からかかとまで一直線にすると、腹に効く。`;
+    const [name, sec] = Object.entries(badOf(d)).sort((a, b) => b[1] - a[1])[0] || [];
+    if (sec >= 3) return FIX[name].replace('{n}', sec);
     if (d.drops) return `途中で${d.drops}回落ちた。短くても、落ちずに続けられる秒数を2〜3セットのほうが伸びる。`;
     if (d.hold < 20) return 'まずは20秒。尻と腹に力を入れると、腰が落ちにくい。';
     return '姿勢はいい。明日は5秒だけ長く。';
   }
   function rows(d) {
     return [['耐えた時間', `${d.hold}秒`], ['いい姿勢だった割合', `${d.good}%`],
-      ['腰が落ちた・尻が上がった', d.sag + d.pike ? `${d.sag}秒・${d.pike}秒` : 'なし'],
+      ...(list => list.length ? list.map(([k, s]) => [FORM[k].replace('てる', 'てた'), `${s}秒`]) : [['姿勢の崩れ', 'なし']])(Object.entries(badOf(d)).sort((a, b) => b[1] - a[1]).slice(0, 3)),
       ['プルプル度（目安）', d.shake === null ? '短くて測れず' : PlankPose.LEVELS[d.shake] + '級']]
       .map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
   }
