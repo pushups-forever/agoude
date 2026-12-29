@@ -2,8 +2,8 @@
 // 画面にもカメラにも触らないので、これだけで試せる。
 const SquatPose = (() => {
   // MediaPipe の関節の番号。左右は本人から見た向き
-  const LEFT = { ear: 7, shoulder: 11, hip: 23, knee: 25, ankle: 27, heel: 29, toe: 31 };
-  const RIGHT = { ear: 8, shoulder: 12, hip: 24, knee: 26, ankle: 28, heel: 30, toe: 32 };
+  const LEFT = { ear: 7, shoulder: 11, wrist: 15, hip: 23, knee: 25, ankle: 27, heel: 29, toe: 31 };
+  const RIGHT = { ear: 8, shoulder: 12, wrist: 16, hip: 24, knee: 26, ankle: 28, heel: 30, toe: 32 };
 
   // 深さは「太ももの角度」で見る。90 = まっすぐ立っている、0 = 太ももが床と水平、マイナス = 腰が膝より下。
   // 本物のスクワットの動画と写真で試すと、見た目で太ももが床と平行なとき 11〜17度に出た。
@@ -16,6 +16,7 @@ const SquatPose = (() => {
   const DIP = 58;                  // これより曲げたら、1回やろうとしたとみなす
   const TIERS = [14, 7];           // 浅かったとき: 合格まで14度より足りなければ「会釈」、7度より足りなければ「中腰」、それより近ければ「惜しい」
   const DROP = 0.1;                // 腰が脚の長さのこれだけ下がっていなければ、足を上げただけなどとみなす
+  const ARM = 0.2;                 // 手が腰や太ももに、脚の長さのこれより近ければ、腕が深さを隠しているとみなす
   const START_MS = 500;            // 横を向いて立ってからこれだけ待って始める
   const FAST_MS = 7;               // 立ってから合格の深さまで、1度あたりこれより短ければ、落ちるように下りている
   const STUCK_MS = 4500, REST_MS = 7000;
@@ -39,6 +40,12 @@ const SquatPose = (() => {
   };
   const median = list => { const l = list.filter(v => v !== null).sort((a, b) => a - b); return l.length ? l[l.length >> 1] : NaN; };
 
+  // 点 p から線分 ab までの近さ
+  const away = (p, a, b) => {
+    const x = b.x - a.x, y = b.y - a.y, t = Math.max(0, Math.min(1, ((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y || 1)));
+    return dist(p, { x: a.x + x * t, y: a.y + y * t });
+  };
+
   // 1コマぶんの体の形。lm: 0〜1 の位置と visibility / vw, vh: 映像の大きさ
   function read(lm, world, vw, vh) {
     const at = i => ({ x: lm[i].x * vw, y: lm[i].y * vh, v: lm[i].visibility });
@@ -61,6 +68,7 @@ const SquatPose = (() => {
       shin: Math.atan2((K.x - A.x) * facing, A.y - K.y) * DEG,
       heel: Math.min(E.v, T.v) > 0.4 ? (T.y - E.y) / leg : null,
       face: Math.min(nose.v, ear.v) > 0.5 ? Math.atan2(ear.y - nose.y, (nose.x - ear.x) * facing) * DEG : null,
+      arms: away(near.wrist, H, K) < leg * ARM, // 手が腰や太ももに重なっている（腕を前に伸ばしていない）
       wide: dist(l.shoulder, r.shoulder) / (dist(S, H) || 1), // 正面を向いているほど大きい
       whole: near.seen > 0.4 && [S, H, K, A].every(inside)
     };
@@ -114,7 +122,9 @@ const SquatPose = (() => {
         inRow++;
         out.shallow = true;
         const tier = low > line + TIERS[0] ? 'BOW' : low > line + TIERS[1] ? 'HALF' : 'CLOSE';
-        say(inRow % 6 === 5 ? 'EASY' : inRow % 3 === 0 ? 'SHALLOW_FIX' : tier, true);
+        // 腕が太ももを隠していると浅く見えることがあるので、先に腕を前に出させる
+        const hid = samples.filter(s => s.arms).length > samples.length / 2;
+        say(hid && inRow % 3 === 1 ? 'ARMS' : inRow % 6 === 5 ? 'EASY' : inRow % 3 === 0 ? 'SHALLOW_FIX' : tier, true);
         return;
       }
       reps++;
@@ -173,7 +183,7 @@ const SquatPose = (() => {
             say('GO', true);
           } else {
             readySince = 0;
-            if (now - startedAt > 8000 && now - spokeAt > 6000) say(upright && b.wide >= WIDE ? 'TURN' : 'STAND', true);
+            if (now - startedAt > 8000 && now - spokeAt > 6000) say(upright && b.wide >= WIDE ? 'TURN' : b.arms && asked++ % 2 ? 'ARMS' : 'STAND', true);
             return out;
           }
         }
@@ -183,7 +193,7 @@ const SquatPose = (() => {
           if (standing.length > 12) standing.shift();
           stand = { hipY: median(standing.map(s => s.hipY)), heel: standing.some(s => s.heel !== null) ? median(standing.map(s => s.heel)) : null, leg: median(standing.map(s => s.leg)) };
         }
-        const sample = { now, thigh: b.thigh, lean: b.lean, shin: b.shin, heel: b.heel, face: b.face, hipY: b.near.hip.y };
+        const sample = { now, thigh: b.thigh, lean: b.lean, shin: b.shin, heel: b.heel, face: b.face, arms: b.arms, hipY: b.near.hip.y };
 
         if (phase === 'up') {
           if (upright) upAt = now;
