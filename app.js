@@ -4,8 +4,9 @@ const mode = document.documentElement.dataset.app;
 const camera = mode !== 'pushup'; // 腕立て以外はカメラで数える
 const stretch = mode === 'stretch', plank = mode === 'plank', squat = mode === 'squat';
 const timed = stretch || plank; // 秒数を数える
-const coach = mode === 'situp' ? Situp : stretch ? Stretch : plank ? Plank : squat ? Squat : null;
-const photos = mode === 'situp' ? FaceCard : stretch ? Growth : plank ? Plank.result : squat ? Squat.result : null; // セットのあとに見せる写真や振り返り
+// 腹筋: 日本語版は、スマホを横に置くか膝に挟むかを選べる（situp-side.js）。英語版は膝に挟むだけ
+const coach = mode === 'situp' ? (typeof SitupSide === 'undefined' ? Situp : SitupSide) : stretch ? Stretch : plank ? Plank : squat ? Squat : null;
+const photos = mode === 'situp' ? (typeof SitupSide === 'undefined' ? FaceCard : SitupSide.result) : stretch ? Growth : plank ? Plank.result : squat ? Squat.result : null; // セットのあとに見せる写真や振り返り
 const STRICT = document.documentElement.lang === 'en' ? {
   idle: 'Chin on the screen!',
   today: ' reps', none: '0 reps today. What are you doing?', short: 'Not enough yet. One more set.', done: 'Not bad. Do it again tomorrow.',
