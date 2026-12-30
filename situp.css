@@ -1,0 +1,61 @@
+/* 腹筋アプリだけの見た目。共通の部分は app.css。「横に置く」を選んでいる間は html に side が付く */
+html.side .only-knee, html:not(.side) .only-side { display: none; }
+#place { display: none; width: 100%; padding: 3px; border-radius: 14px; background: var(--panel); }
+.idle:not(.running) #place { display: flex; }
+#place button { flex: 1; min-height: 44px; border-radius: 11px; font-size: 15px; font-weight: 700; color: var(--sub); }
+#place button[aria-pressed="true"] { background: #fff; color: #111; }
+#skel, #meter, #review { display: none; }
+
+/* セット中: 体の線を重ね、起き上がったら画面を赤くする。離れて見るので大きく出す */
+.side.camera #train > * { z-index: 2; }
+.side.camera #cam { object-fit: contain; } /* 全身が入っているか、本人が見てわかるように切り抜かない */
+.side.camera #skel { display: block; position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
+.side.hold #cam { opacity: 0.55; }
+html.side.camera.hold { background: var(--red); }
+.side.camera #msg { font-size: min(30px, 7.3vw); }
+.side.camera #count { font-size: min(20vh, 36vw); }
+.side.camera #count::after { content: "回"; font: 800 26px/1 -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; margin: 0 0 0.9em 8px; }
+.side.camera #count:empty::after { content: none; }
+.side #meter:not([hidden]) { display: block; position: fixed; z-index: 2; top: calc(12px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); overflow: hidden; min-width: 270px; padding: 10px 20px 12px; border-radius: 20px; background: rgba(11,11,16,0.82); color: #fff; font-weight: 800; line-height: 1.2; text-align: center; pointer-events: none; }
+#meter::after { content: ""; position: absolute; left: 0; bottom: 0; height: 10px; width: var(--p, 0%); background: #ffd23e; }
+#meter span { display: block; font-size: 22px; }
+#meter b { display: block; font-family: var(--num), "Hiragino Sans", "Noto Sans JP", sans-serif; font-weight: 400; font-size: 88px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+#meter small { display: block; padding-bottom: 6px; font-size: 14px; font-weight: 700; color: var(--sub); }
+#meter[data-state="good"] { background: #fff; color: #111; }
+#meter[data-state="good"] small { color: #555; }
+#meter[data-state="good"]::after { background: var(--red); }
+#meter[data-state="bad"] b, #meter[data-state="bad"] span { color: #ffd23e; }
+
+/* 振り返り */
+.side #review:not([hidden]) { display: block; width: 100%; max-width: 440px; margin-top: 8px; }
+.side.result:not(.running) #train { overflow-y: auto; }
+.side.result:not(.running) #train, .side.result:not(.running) #train * { touch-action: pan-y; }
+.side.result #guide { display: none; }
+.side.result:not(.running) #msg { min-height: 0; margin: 4px 0 8px; }
+.side.result:not(.running) #count { flex: none; font-size: min(26vh, 40vw); }
+.side.result:not(.running) #controls { margin-top: 16px; }
+#review dl > div { display: flex; justify-content: space-between; align-items: baseline; padding: 5px 0; border-bottom: 1px solid #2c2c36; }
+#review dt { font-size: 14px; color: var(--sub); }
+#review dd { font-size: 17px; font-weight: 800; }
+#review p { margin-top: 10px; padding: 10px 14px; border-radius: 12px; background: #2a2020; font-size: 15px; font-weight: 700; line-height: 1.5; text-align: left; }
+#review p b { display: block; color: var(--red); }
+
+/* スマホを横向きに置いたとき: 回数は左下、角度は右上、セリフは下 */
+@media (orientation: landscape) and (max-height: 480px) {
+  .side.camera #cam, .side.camera #skel { height: calc(100% - 146px); } /* 床に寝た体が、セリフとボタンに隠れないように */
+  .side #meter:not([hidden]) { top: 10px; left: auto; right: 12px; transform: none; min-width: 190px; padding: 6px 16px 12px; }
+  .side #meter span { font-size: 18px; }
+  .side #meter b { font-size: 54px; }
+  .side.camera #count { flex: 1; align-self: flex-start; align-items: flex-start; font-size: 40vh; }
+  .side.camera #count::after { margin: 0.6em 0 0 8px; }
+  .side.camera #msg { min-height: 2.8em; }
+  .side.camera #controls { min-height: 0; }
+  .side.camera #finish { min-height: 48px; }
+}
+@media (max-height: 480px) {
+  .idle:not(.running) #guide { display: none; }
+  .idle:not(.running) #controls { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 8px 16px; width: 100%; max-width: 640px; }
+  .idle:not(.running) #controls > :not(#place, #settings) { grid-column: 1 / -1; }
+  .idle:not(.running) #settings { margin: 0; }
+  .idle:not(.running) #situp-how { max-width: 600px; }
+}
