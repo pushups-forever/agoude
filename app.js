@@ -66,7 +66,7 @@ function fmt(d) {
 function sum(arr) { return (arr || []).reduce((a, b) => a + b, 0); }
 function bestSet() {
   let b = 0;
-  for (const k in log) for (const n of log[k]) if (n > b) b = n;
+  for (const k in log) log[k].forEach((n, i) => { if (n > b && !(plank && Plank.isSide(k, i))) b = n; }); // サイドプランクは左右の合計なので、自己ベストは別にする
   return b;
 }
 

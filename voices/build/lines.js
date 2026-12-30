@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '../..');
 const src = fs.readFileSync(path.join(root, 'taunts.js'), 'utf8')
-  .replace('  return {\n    // mode', '  return { LINES, PLANK, STRETCH, STRETCH_MOVES, REST, END, END_BEST, GOAL, BEST, ALMOST_GOAL,\n    // mode');
+  .replace('  return {\n    // mode', '  return { LINES, PLANK, PLANK_SIDE, STRETCH, STRETCH_MOVES, REST, END, END_BEST, GOAL, BEST, ALMOST_GOAL,\n    // mode');
 const T = vm.runInNewContext(src + ';Taunts', { document: { documentElement: { lang: 'ja' } } });
 const out = { ja: new Map(), en: new Map() };
 const add = (pair, tone, modes) => ['ja', 'en'].forEach((lang, i) => {
@@ -40,7 +40,9 @@ Object.values(T.STRETCH_MOVES).forEach(S => each(S, (name, p) => add(p, name ===
 ['離れて、横向きに座れ', '離れて、こっちを向いて脚を開け'].forEach(line => add([line], 'taunt', ['stretch']));
 // プランク（日本語だけ）
 each(T.PLANK, (name, p) => add(p, ['PRAISE', 'BEST', 'GOAL', 'END_BEST'].includes(name) ? 'praise' : 'taunt', ['plank']));
+each(T.PLANK_SIDE, (name, p) => add(p, ['PRAISE', 'END_BEST'].includes(name) ? 'praise' : 'taunt', ['plank']));
 add(['離れて、横向きでプランクだ'], 'taunt', ['plank']);
+add(['離れて、体の正面をスマホに向けろ'], 'taunt', ['plank']);
 // スクワット（日本語だけ）
 each(T.LINES.squat, (name, p) => add(p, ['PRAISE', 'END_BEST', 'CHECK', 'DEEP'].includes(name) ? 'praise' : 'taunt', ['squat']));
 add(T.GOAL, 'praise', ['squat']); add(T.BEST, 'praise', ['squat']); add(T.ALMOST_GOAL, 'taunt', ['squat']);
@@ -61,6 +63,8 @@ each(G.stretch, (name, line) => kind([line], ['stretch-gentle']));
 Object.values(G.stretchMoves).forEach(S => each(S, (name, line) => kind([line], ['stretch-gentle'])));
 kind([G.HELLO, '離れて、横向きに座ってね', '離れて、こっちを向いて脚を開いてね'], ['stretch-gentle']);
 each(G.plank, (name, line) => kind([line], ['plank-gentle']));
+each(G.plankSide, (name, line) => kind([line], ['plank-gentle']));
+kind(['離れて、体の正面をスマホに向けてね'], ['plank-gentle']);
 kind([G.HELLO, '離れて、横向きでプランクしてね'], ['plank-gentle']);
 each(G.squat, (name, line) => kind([line], ['squat-gentle']));
 kind([G.HELLO, G.ALMOST_GOAL, G.GOAL, G.BEST, ...G.END_ZERO, ...G.END_BEST, '離れて、横向きに立ってね。腕は前に伸ばしてね'], ['squat-gentle']);

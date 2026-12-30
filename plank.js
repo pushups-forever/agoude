@@ -19,17 +19,35 @@ const Plank = (() => {
     noCamera: 'カメラを開けないみたい。\u200bほかのアプリを閉じて\u200bもう一度押してね',
     failed: '体を見る部品を\u200b読み込めないみたい。\u200b電波を確認して\u200bもう一度押してね'
   };
-  const FORM = { ok: 'いい姿勢', sag: '腰が落ちてる', pike: '尻が上がってる', arm_back: '肘が足の方にずれてる', arm_front: '肘が前に出すぎ', legs: '膝が曲がってる', head_up: '顔が上がってる', head_down: '頭が下がってる' };
-  const text = key => (Coach.gentle ? GENTLE : STRICT)[key];
+  const FORM = { ok: 'いい姿勢', sag: '腰が落ちてる', pike: '尻が上がってる', arm_back: '肘が足の方にずれてる', arm_front: '肘が前に出すぎ', legs: '膝が曲がってる', head_up: '顔が上がってる', head_down: '頭が下がってる', twist: '胸が床を向いてる' };
+  const SIDE_FORM = { ...FORM, pike: '腰が上がりすぎ', head_down: '首が倒れてる' };
+  const NAME = { l: '左', r: '右' }; // 下になっている側
+  // サイドプランク: 片側ずつ、続けて左右を数える。カメラの置き方は同じで、体の正面をスマホに向ける
+  const SIDE_HOW = 'スマホの置き方は同じ。2mくらい離れて、体の正面をスマホに向けて横になり、下の肘をつく。片側が終わったら、頭の向きを逆にして反対側。どちらからでもいい。';
+  const SIDE_READY = { strict: '離れて、\u200b体の正面を\u200bスマホに向けろ', gentle: '離れて、\u200b体の正面を\u200bスマホに向けてね' };
+  const WAIT_MS = 40000; // 反対側を始めるまで待つ時間。過ぎたら、片側だけで終わりにする
+  let kind = 'plank';
+  try { if (localStorage.getItem('plank-kind') === 'side') kind = 'side'; } catch (e) {}
+  const side = () => kind === 'side';
+  const speak = (when, n) => Taunts.plank(when, n, side());
+  const text = key => key === 'ready' && side() ? SIDE_READY[Coach.gentle ? 'gentle' : 'strict'] : (Coach.gentle ? GENTLE : STRICT)[key];
   const html = document.documentElement;
   const skel = document.getElementById('skel'), meter = document.getElementById('meter'), reviewEl = document.getElementById('review');
-  document.querySelector('#situp-how p').textContent = HOW + NOTE;
 
   // 日ごとの、一番長く耐えたセットの記録: { "2026-12-14": plank-pose.js の summary }
   let days = {};
   try { days = JSON.parse(localStorage.getItem('plank-days')) || {}; } catch (e) {}
 
-  let coach = null, best = 0, shownAt = 0, sum_ = null;
+  // サイドの記録: { "2026-12-14": { l: summary, r: summary } }。左右の合計が一番長いセット
+  let sideDays = {};
+  try { sideDays = JSON.parse(localStorage.getItem('plank-side-days')) || {}; } catch (e) {}
+  // どのセットがサイドだったか: { "2026-12-14": [0, 2] }。自己ベストを普通のプランクと分けるため
+  let sideSets = {};
+  try { sideSets = JSON.parse(localStorage.getItem('plank-side-sets')) || {}; } catch (e) {}
+  const total = d => (d.l ? d.l.hold : 0) + (d.r ? d.r.hold : 0);
+  const sideBest = low => Math.max(0, ...Object.values(sideDays).map(d => low ? (d[low] ? d[low].hold : 0) : total(d)));
+
+  let coach = null, best = 0, shownAt = 0, sum_ = null, done = null; // done: サイドで先に終わった側 { low, sum }
   function talk(line, urgent) {
     if (!line) return;
     msgEl.textContent = line;
@@ -51,7 +69,8 @@ const Plank = (() => {
     if (wrong('arm')) line([shoulder, { x: shoulder.x, y: Math.max(elbow.y, wrist.y) }], '#fff', width / 3); // 肩の真下
     line([shoulder, elbow, wrist], wrong('arm') ? YELLOW : '#fff', width, wrong('arm'));
     if (hips) line([shoulder, ankle], '#fff', width / 3);
-    if (wrong('head')) line([ear, shoulder], YELLOW, width, true);
+    if (wrong('head')) line([ear, b.neckAt || shoulder], YELLOW, width, true);
+    if (wrong('twist')) line([shoulder, b.far.shoulder], YELLOW, width, true);
     line([shoulder, hip, knee, ankle], !coach.holding ? '#fff' : hips ? YELLOW : bad ? '#fff' : '#ff4b3e', width, hips);
     if (wrong('legs')) line([hip, knee, ankle], YELLOW, width, true);
     g.setLineDash([]);
@@ -67,22 +86,32 @@ const Plank = (() => {
     html.classList.toggle('hold', coach.holding && coach.form === 'ok');
     if (now - shownAt < 200) return;
     shownAt = now;
-    meter.hidden = !coach.started;
+    meter.hidden = !coach.started && !done;
+    if (!coach.started && done) { // 反対側を待っている
+      const [label, value, small] = meter.children;
+      label.textContent = '次は';
+      value.textContent = NAME[other(done.low)] + '肘で';
+      value.className = '';
+      small.textContent = `${NAME[done.low]} ${done.sum.hold}秒`;
+      meter.dataset.level = 0;
+      return;
+    }
     const [label, value, small] = meter.children, left = coach.down, level = coach.level;
-    label.textContent = left !== null ? '落ちた。戻るまで' : !coach.holding ? '見えない' : FORM[coach.form];
+    label.textContent = left !== null ? '落ちた。戻るまで' : !coach.holding ? '見えない' : (side() ? NAME[coach.low] + '　' : '') + (side() ? SIDE_FORM : FORM)[coach.form];
     value.textContent = left !== null ? left : level < 0 ? '計測中' : PlankPose.LEVELS[level];
     value.className = left !== null ? 'num' : '';
     small.textContent = (left !== null ? '' : 'プルプル度　') + (best ? `自己ベスト ${best}秒` : '');
     meter.dataset.level = level;
   }
 
+  const other = low => low === 'l' ? 'r' : 'l';
   const cam = BodyCam.create({
     text,
-    read: PlankPose.read,
+    read: (...a) => side() ? PlankPose.readSide(...a) : PlankPose.read(...a),
     begin(now) {
-      best = prevBest; // app.js が、このセットを始める前の一番長い記録を入れている
-      sum_ = null;
-      coach = PlankPose.makeCoach(best, now);
+      best = side() ? sideBest() : prevBest; // prevBest は app.js が、このセットを始める前の一番長い記録を入れている
+      sum_ = done = null;
+      coach = side() ? PlankPose.makeCoach(0, now, {}) : PlankPose.makeCoach(best, now);
     },
     frame(body, now) {
       if (!coach) return;
@@ -91,19 +120,38 @@ const Plank = (() => {
       let line = null, urgent = did.urgent;
       if (did.second) {
         rep();
-        line = Taunts.plank('AT', count);
-        if (goal && sum(log[fmt(new Date())]) === goal) line = Taunts.plank('GOAL');
+        if (side()) {
+          countEl.textContent = coach.sec; // 今の側の秒数
+          markSide();
+        }
+        line = speak('AT', side() ? coach.sec : count);
+        if (done && coach.sec === done.sum.hold && done.sum.hold >= 5) line = speak('EVEN');
+        if (goal && sum(log[fmt(new Date())]) === goal) line = speak('GOAL');
         if (line) urgent = true;
       }
       // 姿勢の指摘は、秒数のセリフより先に言う
-      if (did.say && !(line && !did.urgent)) line = Taunts.plank(did.say, count);
+      if (did.say && !(line && !did.urgent)) line = speak(did.say === 'GO' && done ? 'GO2' : did.say, side() ? coach.sec : count);
       if (/^(GO|BACK|FIXED|BEST)$/.test(did.say)) beep(880);
-      if (/^(DOWN|KNEE|KNEE_DOWN|LOST|(SAG|PIKE|ARM_|LEGS|HEAD_).*)$/.test(did.say)) beep(330);
+      if (/^(DOWN|KNEE|KNEE_DOWN|LOST|(SAG|PIKE|ARM_|LEGS|HEAD_|TWIST).*)$/.test(did.say)) beep(330);
       talk(line, urgent);
+      if (did.finished && side() && !done && coach.started) { // 反対側へ
+        done = { low: coach.low, sum: coach.summary };
+        coach = PlankPose.makeCoach(0, now, { want: other(done.low), wait: WAIT_MS });
+        countEl.textContent = 0;
+        html.classList.remove('hold');
+        if (did.switched) return; // もう構えているので、すぐ数え始める
+        beep(330);
+        talk(speak('SWITCH'), true);
+        return;
+      }
       if (did.finished) { beep(330); finishBtn.click(); }
     },
     end() {
-      if (coach) { sum_ = coach.summary; coach = null; }
+      if (coach) {
+        sum_ = coach.summary;
+        if (side()) sum_ = { ...(done && { [done.low]: done.sum }), ...(coach.low && { [coach.low]: coach.summary }) };
+        coach = done = null;
+      }
       skel.width = skel.width; // 消す
       meter.hidden = true;
       html.classList.remove('hold');
@@ -137,20 +185,79 @@ const Plank = (() => {
   }
   const card = d => `<dl>${rows(d)}</dl><p><b>次はここ</b>${advice(d)}</p>`;
 
+  // サイドの振り返り。左右の差と、直すところを1つ
+  const SIDE_FIX = {
+    ...FIX,
+    sag: '腰が落ちていた時間が{n}秒。下の横っ腹で床を押すつもりで。落ちる前に終わるのも正解。',
+    pike: '腰が上がりすぎていた時間が{n}秒。頭から足まで一直線にすると、横っ腹に効く。',
+    twist: '胸が床を向いていた時間が{n}秒。上の肩を後ろに引いて、胸を正面に向けよう。',
+    head_down: '首が倒れていた時間が{n}秒。頭を起こして、首を背骨の延長にしよう。'
+  };
+  function sideCard(d) {
+    const parts = [['l', d.l], ['r', d.r]].filter(([, s]) => s), bad = {};
+    for (const [, s] of parts) for (const k in s.bad) bad[k] = (bad[k] || 0) + s.bad[k];
+    const list = Object.entries(bad).sort((a, b) => b[1] - a[1]), shakes = parts.map(([, s]) => s.shake).filter(v => v !== null), gap = d.l && d.r ? d.l.hold - d.r.hold : 0;
+    const good = Math.round(parts.reduce((a, [, s]) => a + s.good * s.hold, 0) / (total(d) || 1));
+    const tip = parts.length < 2 ? '片側だけで終わった。次は反対側から始めて、左右をそろえよう。'
+      : Math.abs(gap) >= 5 && Math.abs(gap) >= Math.max(d.l.hold, d.r.hold) * 0.2 ? `${gap > 0 ? '右' : '左'}が${Math.abs(gap)}秒短い。次は弱い${gap > 0 ? '右' : '左'}から先にやると、そろいやすい。`
+      : list[0] && list[0][1] >= 3 ? SIDE_FIX[list[0][0]].replace('{n}', list[0][1]) : '左右そろってる。明日は両方3秒だけ長く。';
+    return `<dl>${[['左肘', d.l ? d.l.hold + '秒' : 'まだ'], ['右肘', d.r ? d.r.hold + '秒' : 'まだ'], ['いい姿勢だった割合', good + '%'],
+      ...(list.length ? list.slice(0, 2).map(([k, s]) => [SIDE_FORM[k].replace('てる', 'てた'), s + '秒']) : [['姿勢の崩れ', 'なし']]),
+      ['プルプル度（目安）', shakes.length ? PlankPose.LEVELS[Math.max(...shakes)] + '級' : '短くて測れず']]
+      .map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl><p><b>次はここ</b>${tip}</p>`;
+  }
+  // 今のセットがサイドだと記録する
+  function markSide() {
+    const k = fmt(new Date()), n = (log[k] || []).length - 1, list = sideSets[k] = sideSets[k] || [];
+    if (list.includes(n)) return;
+    list.push(n);
+    try { localStorage.setItem('plank-side-sets', JSON.stringify(sideSets)); } catch (e) {}
+  }
+
   const growEl = document.getElementById('grow');
   function renderHome() {
-    const day = Object.keys(days).sort().pop();
-    growEl.hidden = !day;
-    if (!day) return;
-    const [, m, d] = day.split('-');
-    growEl.innerHTML = `<h2>${+m}/${+d}の一番長いセット</h2>${card(days[day])}`;
+    const latest = (all, name, make) => {
+      const day = Object.keys(all).sort().pop();
+      if (!day) return '';
+      const [, m, d] = day.split('-');
+      return `<h2>${name}　${+m}/${+d}の一番長いセット</h2>${make(all[day])}`;
+    };
+    growEl.innerHTML = latest(days, 'プランク', card) + latest(sideDays, 'サイド', sideCard);
+    growEl.hidden = !growEl.innerHTML;
   }
+
+  function renderKind() {
+    html.dataset.kind = kind;
+    document.querySelector('#situp-how p').textContent = (side() ? SIDE_HOW : HOW) + NOTE;
+    document.querySelectorAll('#move button').forEach(b => b.setAttribute('aria-pressed', b.dataset.kind === kind));
+  }
+  document.querySelectorAll('#move button').forEach(b => b.addEventListener('click', () => {
+    kind = b.dataset.kind;
+    try { localStorage.setItem('plank-kind', kind); } catch (e) {}
+    renderKind();
+    msgEl.textContent = text('idle');
+  }));
+  renderKind();
 
   return Object.assign(cam, {
     renderHome,
+    isSide: (day, n) => (sideSets[day] || []).includes(n), // 自己ベストに数えないセット
     // セットのあとに見せるもの（写真は撮らない）
     result: {
       offer() {
+        if (side()) {
+          if (!sum_ || !total(sum_)) return;
+          const k = fmt(new Date());
+          if (!sideDays[k] || total(sum_) >= total(sideDays[k])) {
+            sideDays[k] = sum_;
+            try { localStorage.setItem('plank-side-days', JSON.stringify(sideDays)); } catch (e) {}
+          }
+          countEl.textContent = count; // 左右の合計
+          reviewEl.hidden = false;
+          reviewEl.innerHTML = sideCard(sum_);
+          html.classList.add('result');
+          return;
+        }
         if (!sum_ || !sum_.hold) return;
         sum_.hold = count; // 画面の秒数とそろえる
         const k = fmt(new Date());
@@ -164,6 +271,6 @@ const Plank = (() => {
       },
       clear() { reviewEl.hidden = true; html.classList.remove('result'); }
     },
-    endLine: count => Taunts.plank(!count ? 'END_ZERO' : count > best && best ? 'END_BEST' : 'END', count)
+    endLine: count => Taunts.plank(!count ? 'END_ZERO' : count > best && best ? 'END_BEST' : 'END', count, side() && (!count || !!(sum_ && sum_.l && sum_.r))) // 片側だけなら「左右」とは言わない
   });
 })();

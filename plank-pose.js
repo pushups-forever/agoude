@@ -21,6 +21,16 @@ const PlankPose = (() => {
   ];
   const KNEE = -0.045, KNEE_DEG = 158;   // 膝が線より下で、しかも曲がっていたら、床についている
   const FLOOR = 0.13;                    // 肩が肘や手よりこれだけ高ければ、体を支えている。うつ伏せだと低い
+  // サイドプランク。きれいな形の腰は、写真では 0.03〜0.09（少し上）に出た。twist: 上の肩と下の肩が縦にどれだけ離れて見えるか。胸が床や天井を向くと小さくなる
+  const SIDE_FAULTS = [
+    { name: 'sag', bad: m => m.hip < -0.015, good: m => m.hip > 0.005 },
+    { name: 'pike', bad: m => m.hip > 0.135, good: m => m.hip < 0.11 },
+    FAULTS.find(f => f.name === 'arm_back'), FAULTS.find(f => f.name === 'arm_front'),
+    { name: 'twist', bad: m => m.twist < 0.17, good: m => m.twist > 0.195 },
+    FAULTS.find(f => f.name === 'legs'),
+    { name: 'head_down', bad: m => m.neck < -32, good: m => m.neck > -24 }
+  ];
+  const STACK = 0.17;      // 両肩が縦にこれだけ離れていれば、横向き（サイド）になっている。写真では普通のプランクは 0.15 まで
   const BAD_MS = 1200;     // 腰の崩れは、これだけ続いたら言う
   const PART_MS = 2000;    // 腕・脚・頭は、これだけ続いたら言う
   const NAG_GAP = 5000;    // 指摘と指摘の間
@@ -76,6 +86,36 @@ const PlankPose = (() => {
     };
   }
 
+  // サイドプランクの1コマぶん。下になっている側（肘をついている側）の体の線で見る。low: 下になっている側（本人から見て 'l' か 'r'）
+  function readSide(lm, world, vw, vh) {
+    const b = read(lm, world, vw, vh), at = i => ({ x: lm[i].x * vw, y: lm[i].y * vh, v: lm[i].visibility });
+    const low = b.l.shoulder.y > b.r.shoulder.y ? 'l' : 'r', near = b[low], far = b[low === 'l' ? 'r' : 'l'];
+    const { shoulder: S, hip: H, knee: K, ankle: A, elbow: E, wrist: W } = near, len = dist(S, A) || 1;
+    const nx = (A.y - S.y) / len, ny = -(A.x - S.x) / len, up = ny <= 0 ? 1 : -1;
+    const above = p => ((p.x - S.x) * nx + (p.y - S.y) * ny) * up / len, along = p => -((p.x - S.x) * (A.x - S.x) + (p.y - S.y) * (A.y - S.y)) / len / len;
+    const mid = (p, q) => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, v: Math.min(p.v, q.v) }), ear = mid(b.l.ear, b.r.ear), neckAt = mid(S, far.shoulder);
+    const forearm = Math.abs(W.y - E.y) < Math.abs(E.y - S.y) * 0.6, inside = p => p.x > vw * 0.01 && p.x < vw * 0.99 && p.y > vh * 0.01 && p.y < vh * 0.99;
+    return {
+      ...b, near: { ...near, ear }, far, low, len,
+      tilt: Math.abs(Math.atan2(A.y - S.y, Math.abs(A.x - S.x)) * 180 / Math.PI),
+      hip: above(H), knee: above(K), bend: angle(H, K, A),
+      support: (Math.max(E.y, W.y) - S.y) / len,
+      arm: forearm && E.v > 0.5 ? (E.x - S.x) * Math.sign(A.x - S.x) / len : null,
+      twist: above(far.shoulder), stack: Math.abs(b.l.shoulder.y - b.r.shoulder.y) / len,
+      neck: ear.v > 0.5 ? Math.atan2(above(ear) - above(neckAt), along(ear) - along(neckAt)) * 180 / Math.PI : null, face: null,
+      neckAt, wide: 0,
+      whole: near.seen > 0.4 && [S, H, K, A].every(inside)
+    };
+  }
+  // サイドの今の姿勢。turn: 横向きになっていない
+  function poseOfSide(b) {
+    if (b.tilt > 42 || b.hip > 0.25) return 'off';
+    if (b.stack < STACK * 0.7) return 'turn';
+    if (b.hip < -0.11) return 'flat'; // 腰が床についた
+    if (b.bend < 140 || b.knee < -0.11) return 'knee';
+    return b.support < FLOOR ? 'flat' : 'plank';
+  }
+
   // 今の姿勢。plank: 数えてよい / knee: 膝をついている / flat: うつ伏せ / off: プランクではない
   function poseOf(b) {
     if (b.tilt > 38 || b.hip > 0.27 || b.hip < -0.2 || b.bend < 130) return b.tilt <= 38 && b.knee < KNEE ? 'knee' : 'off';
@@ -85,16 +125,19 @@ const PlankPose = (() => {
 
   // 1セットぶんの見張り番。best: これまでの最高の秒数（なければ0）
   // feed が返すもの: { second: 1秒たった, say: 言うこと（taunts.js の PLANK の名前）, urgent: 途中でも切って言う, finished: 終わった }
-  function makeCoach(best, startedAt) {
+  // side: サイドプランクのとき { want: 'l' か 'r'（2回目は反対側だけ数える。どちらでもよければ null）, wait: 始まるまで待つ時間 }。switched: 落ちたあと、反対側で構えた
+  function makeCoach(best, startedAt, side = null) {
+    const poseNow = side ? poseOfSide : poseOf, list = side ? SIDE_FAULTS : FAULTS, maxDrops = side ? 1 : DROPS;
+    let low = null;
     let last = startedAt, spokeAt = startedAt, seenAt = startedAt, goodSince = 0, started = false, finished = false;
     let holding = false, held = 0, sec = 0, downSince = 0, downAt = 0, drops = 0, asked = 0;
     let recent = [], form = 'ok', nagAt = -Infinity;
-    const faults = FAULTS.map((f, i) => ({ ...f, hips: i < 2, on: false, since: 0, nags: 0, at: -Infinity }));
+    const faults = list.map((f, i) => ({ ...f, hips: i < 2, on: false, since: 0, nags: 0, at: -Infinity }));
     const tired = f => !f.hips && f.nags >= GIVE_UP[0];
     let moves = [], calm = [], base = 0, shake = 0, level = 0, topLevel = 0, levelSince = 0, shakes = 0;
     let pose = null, beaten = false;
     const spent = { ok: 0 };
-    for (const f of FAULTS) spent[f.name] = 0;
+    for (const f of list) spent[f.name] = 0;
 
     // 震え: 肩・腰・膝の動きの「がくがく」の大きさ。ゆっくり動いただけでは増えないように、速さの変わり方で見る
     function watchShake(b, now) {
@@ -122,8 +165,8 @@ const PlankPose = (() => {
     // 姿勢の崩れを見て、どこがどう崩れているかを言う。直ったら、直ったと言う。直った・崩れた は、続いたときだけ
     function watchForm(now, dt, say) {
       const m = {};
-      for (const k of ['hip', 'arm', 'bend', 'neck', 'face']) {
-        const seen = recent.map(r => r[k]).filter(v => v !== null);
+      for (const k of ['hip', 'arm', 'bend', 'neck', 'face', 'twist']) {
+        const seen = recent.map(r => r[k]).filter(v => v != null);
         m[k] = seen.length ? median(seen) : NaN; // 見えないところは、崩れたとも直ったともみなさない
       }
       spent[form] += dt;
@@ -153,6 +196,8 @@ const PlankPose = (() => {
 
     return {
       get started() { return started; },
+      get low() { return low; },
+      get sec() { return sec; },
       get holding() { return holding; },
       get form() { return form; },
       get level() { return base ? level : -1; },
@@ -161,7 +206,7 @@ const PlankPose = (() => {
       get finished() { return finished; },
       get summary() {
         const all = Object.values(spent).reduce((a, b) => a + b) || 1, bad = {};
-        for (const f of FAULTS) { const s = Math.round(spent[f.name] / 1000); if (s) bad[f.name] = s; }
+        for (const f of list) { const s = Math.round(spent[f.name] / 1000); if (s) bad[f.name] = s; }
         return { hold: sec, good: Math.round(spent.ok / all * 100), bad, drops, shake: base ? topLevel : null };
       },
       feed(b, now) {
@@ -172,21 +217,24 @@ const PlankPose = (() => {
         const quiet = now - spokeAt;
         const seen = b && b.whole;
         if (seen) seenAt = now;
-        pose = seen ? poseOf(b) : null;
+        pose = seen ? poseNow(b) : null;
 
         // 形ができるのを待つ
         if (!started) {
-          if (pose === 'plank' && b.wide < 0.4) {
+          if (side && side.wait && now - startedAt > side.wait) { finished = out.finished = true; return out; }
+          const wrongSide = side && side.want && pose === 'plank' && b.low !== side.want;
+          if (pose === 'plank' && b.wide < 0.4 && !wrongSide && !(side && b.stack < STACK)) {
             if (!goodSince) goodSince = now;
             if (now - goodSince < START_MS) return out;
             started = holding = true;
+            low = b.low || null;
             levelSince = now;
             say('GO', true);
             return out;
           }
           goodSince = 0;
           if (now - startedAt < 8000 || quiet < 6000) return out; // スマホを置いて構えるまで待つ
-          say(!seen ? asked++ % 2 ? 'FAR_WIDE' : 'FAR' : b.wide > 0.4 && b.tilt <= 38 ? 'TURN' : pose === 'knee' ? 'KNEE' : 'FORM', true);
+          say(!seen ? asked++ % 2 ? 'FAR_WIDE' : 'FAR' : wrongSide ? 'OTHER' : side ? pose === 'knee' ? 'KNEE' : 'FORM' : b.wide > 0.4 && b.tilt <= 38 ? 'TURN' : pose === 'knee' ? 'KNEE' : 'FORM', true);
           return out;
         }
 
@@ -202,6 +250,9 @@ const PlankPose = (() => {
           if (gone > GONE_MS) { finished = out.finished = true; return out; }
           if (gone > LOST_MS + 1000 && quiet > 5000) say('LOST', true);
           if (!holding) return out;
+        } else if (downAt && side && !side.want && pose === 'plank' && b.low !== low && b.stack > STACK) {
+          finished = out.finished = out.switched = true;
+          return out;
         } else if (pose !== 'plank') {
           moves = [];
           if (!downSince) downSince = now;
@@ -210,7 +261,7 @@ const PlankPose = (() => {
             holding = false;
             downAt = now;
             goodSince = 0;
-            if (++drops > DROPS) { finished = out.finished = true; return out; }
+            if (++drops > maxDrops) { finished = out.finished = true; return out; }
             say(pose === 'knee' ? 'KNEE_DOWN' : 'DOWN', true);
           }
           goodSince = 0;
@@ -228,7 +279,7 @@ const PlankPose = (() => {
             if (downAt) say('BACK', true);
             downAt = 0;
           }
-          recent.push({ now, hip: b.hip, arm: b.arm, bend: b.bend, neck: b.neck, face: b.face });
+          recent.push({ now, hip: b.hip, arm: b.arm, bend: b.bend, neck: b.neck, face: b.face, twist: b.twist });
           recent = recent.filter(r => now - r.now < 600);
           watchForm(now, dt, say);
           watchShake(b, now);
@@ -255,5 +306,5 @@ const PlankPose = (() => {
     };
   }
 
-  return { read, poseOf, makeCoach, LEVELS: LEVELS.map(l => l[1]) };
+  return { read, poseOf, readSide, poseOfSide, makeCoach, LEVELS: LEVELS.map(l => l[1]) };
 })();
