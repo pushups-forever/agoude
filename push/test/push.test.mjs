@@ -37,6 +37,20 @@ test('時刻を変えても、1回目と2回目で同じ文にならない', () 
   }
 })
 
+test('元日の0時から4時だけ、年明けの文面になる', () => {
+  const pick = (s, h, d = 1) => pickMessage({ lang: 'ja', goal: 30, count: 0, ...s }, new Date(2027, 0, d, h, 1))
+  assert.equal(pick({}, 1), 'あけましておめでとう。床、今年も待ってるけど。')
+  assert.equal(pick({ day: '2026-12-31', count: 12 }, 1), 'あけましておめでとう。床、今年も待ってるけど。', '大晦日の回数は数えない')
+  assert.equal(pick({ day: '2027-01-01', count: 12 }, 1), '年明けからもう12回。三日坊主まで、あと3日。')
+  assert.equal(pick({ day: '2027-01-01', count: 12, mode: 'plank' }, 1), '年明けからもう12秒。三日坊主まで、あと3日。')
+  assert.match(pick({ mode: 'stretch' }, 1), /つま先/)
+  assert.match(pick({ mode: 'squat' }, 1), /太もも/)
+  assert.match(pick({ gentle: true }, 1), /一緒に/)
+  assert.match(pick({ lang: 'en' }, 1), /Happy New Year/)
+  assert.ok(TEXT.ja.zero.includes(pick({}, 12)))
+  assert.ok(TEXT.ja.zero.includes(pick({}, 1, 2)))
+})
+
 test('時刻は15分きざみで1つか2つだけ受け付ける', () => {
   for (const ok of [[720, 1200], [0], [1425, 15]]) assert.ok(isTimes(ok))
   for (const bad of [[], [721], [1440], [-15], [0, 15, 30], ['720'], '720', [7.5]]) assert.equal(isTimes(bad), false)
