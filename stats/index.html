@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>集計</title>
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<style>
+:root { color-scheme: dark; }
+body { margin: 0 auto; max-width: 560px; padding: 24px 20px 48px; background: #0e0e12; color: #f4f4f6; font-family: system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; line-height: 1.6; }
+[hidden] { display: none !important; }
+h1 { font-size: 15px; margin: 0; color: #a9a9b6; font-weight: 600; }
+h2 { font-size: 15px; margin: 36px 0 8px; }
+#people { font-size: 72px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+#people small { font-size: 24px; margin-left: 4px; }
+p { margin: 4px 0; color: #a9a9b6; font-size: 14px; }
+button { margin-top: 16px; min-height: 44px; padding: 0 20px; border: 0; border-radius: 10px; background: #ff4b3e; color: #0e0e12; font: inherit; font-weight: 700; }
+button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 9px 0; border-bottom: 1px solid #2a2a33; text-align: right; font-size: 15px; white-space: nowrap; }
+th { color: #a9a9b6; font-weight: 500; }
+th:first-child, td:first-child { text-align: left; }
+</style>
+</head>
+<body>
+<p id="note" role="status">読み込み中</p>
+<main hidden>
+  <h1>今日やった人</h1>
+  <div id="people"></div>
+  <p id="reps"></p>
+  <button type="button" id="reload">更新</button>
+  <h2>今日の種目べつ</h2>
+  <table><thead><tr><th>種目</th><th>人数</th><th>合計</th></tr></thead><tbody id="apps"></tbody></table>
+  <h2>日ごと</h2>
+  <table><thead><tr><th>日付</th><th>人数</th><th>回数</th><th>秒数</th></tr></thead><tbody id="days"></tbody></table>
+  <p>回数は腕立て・腹筋・スクワット、秒数はプランク・ストレッチの合計です。</p>
+</main>
+<script>
+const NAMES = { pushup: '腕立て', situp: '腹筋', squat: 'スクワット', plank: 'プランク', stretch: 'ストレッチ' };
+const timed = app => app === 'plank' || app === 'stretch';
+const $ = id => document.getElementById(id);
+const num = n => Number(n).toLocaleString('ja-JP');
+const row = cells => { const tr = document.createElement('tr'); for (const c of cells) tr.insertCell().textContent = c; return tr; };
+const say = text => { $('note').textContent = text; $('note').hidden = !text; };
+
+async function load() {
+  // 合言葉はURLの # の後ろ。サーバーのアクセス記録には残らない
+  const key = location.hash.slice(1);
+  if (!key) return say('このページは、専用のリンクから開いてください。');
+  $('reload').disabled = true;
+  try {
+    const res = await fetch('https://uoxlpsekjptygzngjmhn.supabase.co/rest/v1/rpc/tally_read', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: 'sb_publishable__dw9ivlMDianFSQAX4D9fg_sdohK7jU' }, body: JSON.stringify({ p_key: key })
+    });
+    if (res.status === 401 || res.status === 403) { document.querySelector('main').hidden = true; return say('リンクが正しくありません。'); }
+    if (!res.ok) throw new Error(res.status);
+    render(await res.json());
+    say('');
+  } catch (e) {
+    say('読み込めませんでした。電波を確認して、もう一度開いてください。');
+  } finally { $('reload').disabled = false; }
+}
+function render(rows) {
+  const d = new Date();
+  const today = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+  const days = {};
+  for (const r of rows) (days[r.day] = days[r.day] || {})[r.app] = r;
+  const people = day => ((days[day] || {}).all || { people: 0 }).people;
+  const total = (day, secs) => Object.values(days[day] || {}).filter(r => r.app !== 'all' && timed(r.app) === secs).reduce((a, r) => a + r.amount, 0);
+  $('people').innerHTML = num(people(today)) + '<small>人</small>';
+  $('reps').textContent = `合計 ${num(total(today, false))}回 ・ ${num(total(today, true))}秒`;
+  $('apps').replaceChildren(...Object.keys(NAMES).map(app => {
+    const r = (days[today] || {})[app] || { people: 0, amount: 0 };
+    return row([NAMES[app], num(r.people) + '人', num(r.amount) + (timed(app) ? '秒' : '回')]);
+  }));
+  $('days').replaceChildren(...Object.keys(days).sort().reverse().map(day =>
+    row([day.slice(5).split('-').map(Number).join('/'), num(people(day)), num(total(day, false)), num(total(day, true))])));
+  document.querySelector('main').hidden = false;
+}
+$('reload').addEventListener('click', load);
+addEventListener('hashchange', load);
+load();
+</script>
+</body>
+</html>
