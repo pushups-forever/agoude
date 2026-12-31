@@ -312,6 +312,7 @@ const Stretch = (() => {
     hideReview() { clearTimeout(endTimer); reviewEl.hidden = true; },
     // 終わりの一言。少し間をあけて、何度伸びたかを言う
     endLine(count) {
+      clearTimeout(endTimer); // コーチを変えると、もう一度呼ばれる
       if (coach) closePart(); // 途中でやめたとき
       const line = count ? growthLine() : null;
       if (line) endTimer = setTimeout(() => talk(line, true), 5000);

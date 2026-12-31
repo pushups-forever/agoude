@@ -161,15 +161,15 @@ html.camera { background: #0b0b10; }
 html.camera.up { background: var(--red); }
 
 /* ===== 声のON/OFFと顔カード ===== */
-/* コーチの切り替えと声のON/OFFは、始める前だけ出す */
+/* コーチの切り替えと声のON/OFFは、始める前と、セットのあとに出す */
 #settings { display: none; align-items: center; justify-content: space-between; margin: 8px 0; white-space: nowrap; }
-.idle:not(.running) #settings { display: flex; }
+html:not(.running) #settings { display: flex; }
 #settings #voice { padding: 0; gap: 6px; }
 #coach { display: flex; padding: 3px; border-radius: 14px; background: var(--panel); }
 #coach button { min-height: 44px; padding: 0 min(16px, 3.6vw); border-radius: 11px; font-size: 15px; font-weight: 700; color: var(--sub); }
 #coach button[aria-pressed="true"] { background: #fff; color: #111; }
 #voice { display: none; align-items: center; justify-content: center; gap: 8px; align-self: center; }
-.idle #voice:not([hidden]) { display: flex; }
+html:not(.running) #voice:not([hidden]) { display: flex; }
 #voice[aria-pressed="true"] { color: #fff; }
 #showface { min-height: 56px; border: 2px solid #fff; border-radius: 16px; font-size: 17px; font-weight: 800; }
 #facecard { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: calc(16px + env(safe-area-inset-top, 0px)) 20px calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--bg); text-align: center; }

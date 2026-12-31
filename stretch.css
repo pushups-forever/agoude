@@ -101,6 +101,7 @@ html.camera.hold { background: var(--red); }
 #result p, #growth p, #depth p { word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
 /* 写真を残すか聞いている間は、ほかのボタンを隠す */
 .asking #after { visibility: hidden; }
+html.asking #settings { display: none; }
 
 /* ?test のときだけ出る、結果のコピー */
 #testlog button { width: 100%; }
