@@ -183,6 +183,7 @@ finishBtn.addEventListener('click', () => {
   sayEnd();
   if (camera) photos.offer();
 });
+const setDone = () => finished; // 1セット終わって、結果を見せているところか
 // 終わりの一言
 function sayEnd() {
   msgEl.textContent = timed ? coach.endLine(count) : Taunts.end(mode, count, prevBest);
@@ -223,7 +224,7 @@ coachBtns.forEach(b => b.addEventListener('click', () => {
   preload();
   if (finished) { // セットのあと: 終わりの一言を、新しいコーチが言い直す
     sayEnd();
-    if (mode === 'situp') photos.offer(); // 顔カードのボタンの言葉も変える
+    if (mode === 'situp') FaceCard.offer(); // 顔カードのボタンの言葉も変える
   } else {
     msgEl.textContent = idleText();
     Voice.hello();

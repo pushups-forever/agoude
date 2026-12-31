@@ -1,7 +1,7 @@
 /* 腹筋アプリだけの見た目。共通の部分は app.css。「横に置く」を選んでいる間は html に side が付く */
 html.side .only-knee, html:not(.side) .only-side { display: none; }
 #place { display: none; width: 100%; padding: 3px; border-radius: 14px; background: var(--panel); }
-.idle:not(.running) #place { display: flex; }
+html:not(.running) #place { display: flex; }
 #place button { flex: 1; min-height: 44px; border-radius: 11px; font-size: 15px; font-weight: 700; color: var(--sub); }
 #place button[aria-pressed="true"] { background: #fff; color: #111; }
 #skel, #meter, #review { display: none; }
@@ -27,13 +27,13 @@ html.side.camera.hold { background: var(--red); }
 #meter[data-state="bad"] b, #meter[data-state="bad"] span { color: #ffd23e; }
 
 /* 振り返り */
-.side #review:not([hidden]) { display: block; width: 100%; max-width: 440px; margin-top: 8px; }
-.side.result:not(.running) #train { overflow-y: auto; }
-.side.result:not(.running) #train, .side.result:not(.running) #train * { touch-action: pan-y; }
-.side.result #guide { display: none; }
-.side.result:not(.running) #msg { min-height: 0; margin: 4px 0 8px; }
-.side.result:not(.running) #count { flex: none; font-size: min(26vh, 40vw); }
-.side.result:not(.running) #controls { margin-top: 16px; }
+#review:not([hidden]) { display: block; width: 100%; max-width: 440px; margin-top: 8px; }
+.result:not(.running) #train { overflow-y: auto; }
+.result:not(.running) #train, .result:not(.running) #train * { touch-action: pan-y; }
+.result #guide { display: none; }
+.result:not(.running) #msg { min-height: 0; margin: 4px 0 8px; }
+.result:not(.running) #count { flex: none; font-size: min(26vh, 40vw); }
+.result:not(.running) #controls { margin-top: 16px; }
 #review dl > div { display: flex; justify-content: space-between; align-items: baseline; padding: 5px 0; border-bottom: 1px solid #2c2c36; }
 #review dt { font-size: 14px; color: var(--sub); }
 #review dd { font-size: 17px; font-weight: 800; }
@@ -52,10 +52,16 @@ html.side.camera.hold { background: var(--red); }
   .side.camera #controls { min-height: 0; }
   .side.camera #finish { min-height: 48px; }
 }
+@media (max-height: 620px) {
+  html:not(.idle):not(.running) #guide { display: none; } /* 終わったあとは切り替えが増えるので、数字の場所を空ける */
+}
 @media (max-height: 480px) {
   .idle:not(.running) #guide { display: none; }
-  .idle:not(.running) #controls { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 8px 16px; width: 100%; max-width: 640px; }
-  .idle:not(.running) #controls > :not(#place, #settings) { grid-column: 1 / -1; }
-  .idle:not(.running) #settings { margin: 0; }
+}
+/* 横に広いときだけ、切り替えを横に並べる */
+@media (max-height: 480px) and (min-width: 540px) {
+  html:not(.running) #controls { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 8px 16px; width: 100%; max-width: 640px; }
+  html:not(.running) #controls > :not(#place, #settings) { grid-column: 1 / -1; }
+  html:not(.running) #settings { margin: 0; }
   .idle:not(.running) #situp-how { max-width: 600px; }
 }
