@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { isPushEndpoint, isTimes, vapidHeader } from '../supabase/functions/push/lib.ts'
 
 const sw = readFileSync(new URL('../../sw.js', import.meta.url), 'utf8')
-const { pickMessage, TEXT } = new Function('self', sw + ';return { pickMessage, TEXT }')({ addEventListener() {} })
+const { pickMessage, noticeMessage, TEXT } = new Function('self', sw + ';return { pickMessage, noticeMessage, TEXT }')({ addEventListener() {} })
 const at = (d, h) => new Date(2026, 11, d, h)
 
 test('回数に合わせた文面になる', () => {
@@ -37,18 +37,24 @@ test('時刻を変えても、1回目と2回目で同じ文にならない', () 
   }
 })
 
-test('元日の0時から4時だけ、年明けの文面になる', () => {
-  const pick = (s, h, d = 1) => pickMessage({ lang: 'ja', goal: 30, count: 0, ...s }, new Date(2027, 0, d, h, 1))
-  assert.equal(pick({}, 1), 'あけましておめでとう。床、今年も待ってるけど。')
-  assert.equal(pick({ day: '2026-12-31', count: 12 }, 1), 'あけましておめでとう。床、今年も待ってるけど。', '大晦日の回数は数えない')
-  assert.equal(pick({ day: '2027-01-01', count: 12 }, 1), '年明けからもう12回。三日坊主まで、あと3日。')
-  assert.equal(pick({ day: '2027-01-01', count: 12, mode: 'plank' }, 1), '年明けからもう12秒。三日坊主まで、あと3日。')
-  assert.match(pick({ mode: 'stretch' }, 1), /つま先/)
-  assert.match(pick({ mode: 'squat' }, 1), /太もも/)
-  assert.match(pick({ gentle: true }, 1), /一緒に/)
-  assert.match(pick({ lang: 'en' }, 1), /Happy New Year/)
-  assert.ok(TEXT.ja.zero.includes(pick({}, 12)))
-  assert.ok(TEXT.ja.zero.includes(pick({}, 1, 2)))
+test('一斉通知の文面は、決めた時間に届いた分だけに使う', () => {
+  const files = readdirSync(new URL('../notices/', import.meta.url)).map(f => new URL('../notices/' + f, import.meta.url))
+  for (const file of [...files, new URL('../../notice.json', import.meta.url)]) {
+    const notice = JSON.parse(readFileSync(file, 'utf8'))
+    const pick = (s, h, d = 1) => noticeMessage(notice, { lang: 'ja', count: 0, ...s }, new Date(2027, 0, d, h, 1))
+    const { ja, gentle, en } = notice.text
+    assert.ok(ja && gentle && en)
+    assert.equal(pick({}, 1), ja)
+    assert.equal(pick({ day: '2026-12-31', count: 12 }, 1), ja, '大晦日の回数は数えない')
+    assert.equal(pick({ day: '2027-01-01', count: 12 }, 1), '年明けからもう12回。三日坊主まで、あと3日。')
+    assert.equal(pick({ day: '2027-01-01', count: 12, mode: 'plank' }, 1), '年明けからもう12秒。三日坊主まで、あと3日。')
+    assert.equal(pick({ mode: 'squat' }, 1), notice.text.squat || ja)
+    assert.equal(pick({ gentle: true }, 1), gentle)
+    assert.equal(pick({ lang: 'en' }, 1), en)
+    assert.equal(pick({}, 4), '')
+    assert.equal(pick({}, 1, 2), '')
+  }
+  assert.equal(noticeMessage(null, {}, new Date()), '')
 })
 
 test('時刻は15分きざみで1つか2つだけ受け付ける', () => {

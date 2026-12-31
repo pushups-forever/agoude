@@ -1,0 +1,10 @@
+{
+  "from": "2027-01-01T00:00",
+  "until": "2027-01-01T04:00",
+  "text": {
+    "ja": "あけおめ。「今年こそ」って、去年も言ってなかった？",
+    "gentle": "あけましておめでとう。「今年こそ」、一緒に叶えようね。",
+    "en": "Happy New Year. \"This is my year.\" Didn't you say that last year?",
+    "done": "年明けからもう{n}。三日坊主まで、あと3日。"
+  }
+}

@@ -171,21 +171,23 @@ const TEXT = {
   }
 };
 
-// 2027年の元日、午前1時の一斉通知（0時から4時までに届いた分）だけに使う文面
-const NEW_YEAR = {
-  day: '2027-01-01',
-  done: '年明けからもう{n}。三日坊主まで、あと3日。',
-  gentle: 'あけましておめでとう。今年も一緒に、少しずつやろうね。',
-  en: 'Happy New Year. The floor is still waiting, you know.',
-  stretch: 'あけましておめでとう。つま先、今年も待ってるけど。',
-  squat: 'あけましておめでとう。太もも、今年も寝てるけど。',
-  ja: 'あけましておめでとう。床、今年も待ってるけど。'
-};
-function newYearMessage(state, n) {
-  if (state.gentle) return NEW_YEAR.gentle;
-  if (state.lang === 'en') return NEW_YEAR.en;
-  if (n) return NEW_YEAR.done.replace('{n}', n + (['stretch', 'plank'].includes(state.mode) ? '秒' : '回'));
-  return NEW_YEAR[state.mode === 'stretch' || state.mode === 'squat' ? state.mode : 'ja'];
+// 全員に1回だけ送る通知の文面（notice.json）。届いたときに読みに行くので、直前でも差し替えられる。
+// { from, until, text: { ja, gentle, en, done, stretch, squat, ... } }。from 以上 until 未満（現地時刻）に届いた通知だけに使う
+async function readNotice() {
+  try {
+    const res = await fetch(new URL('notice.json', self.location), { cache: 'no-cache', signal: AbortSignal.timeout(4000) });
+    return res.ok ? await res.json() : null;
+  } catch (e) { return null; }
+}
+function noticeMessage(notice, state, now) {
+  const time = dayKey(now) + 'T' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  if (!notice || !notice.text || time < notice.from || time >= notice.until) return '';
+  const text = notice.text;
+  if (state.gentle) return text.gentle;
+  if (state.lang === 'en') return text.en;
+  const n = state.day === dayKey(now) ? state.count : 0;
+  if (n && text.done) return text.done.replace('{n}', n + (['stretch', 'plank'].includes(state.mode) ? '秒' : '回'));
+  return text[state.mode] || text.ja;
 }
 
 const NAMES = { situp: 'Sit-up', stretch: 'Stretch', plank: 'Plank', squat: 'Squat' }; // 場所の名前で、どのアプリの通知か見分ける
@@ -198,7 +200,6 @@ function dayKey(d) {
 function pickMessage(state, now) {
   const text = TEXT[['stretch', 'plank'].includes(state.mode) ? state.mode + (state.gentle ? 'Gentle' : '') : state.mode === 'squat' && !state.gentle ? 'squat' : state.lang === 'en' ? 'en' : state.gentle ? 'gentle' : 'ja'];
   const n = state.day === dayKey(now) ? state.count : 0;
-  if (dayKey(now) === NEW_YEAR.day && now.getHours() < 4) return newYearMessage(state, n);
   const list = !n ? text.zero : state.goal && n >= state.goal ? text.goal : text.some;
   const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
   // 1回目の通知と2回目の通知で同じ文にしない
@@ -219,10 +220,11 @@ self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
 self.addEventListener('push', e => {
   e.waitUntil((async () => {
-    const state = await readState();
+    const [state, notice] = await Promise.all([readState(), readNotice()]);
+    const now = new Date();
     const en = state.lang === 'en';
     await self.registration.showNotification(NAMES[self.registration.scope.split('/').at(-2)] || 'Push-up', {
-      body: pickMessage(state, new Date()),
+      body: noticeMessage(notice, state, now) || pickMessage(state, now),
       lang: en ? 'en' : 'ja',
       icon: new URL('icon-192.png', self.registration.scope).href,
       tag: 'pushup',
