@@ -140,7 +140,7 @@ const SitupSide = (() => {
     side = b.dataset.place === 'side';
     try { localStorage.setItem(KEY, side ? 'side' : 'knee'); } catch (e) {}
     render();
-    msgEl.textContent = text_('idle');
+    if (!setDone()) msgEl.textContent = text_('idle'); // セットのあとは、終わりの一言を残す
     preload();
   }));
   render();

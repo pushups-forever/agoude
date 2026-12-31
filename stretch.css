@@ -93,7 +93,7 @@ html.camera.hold { background: var(--red); }
 
 /* 種目の切り替え */
 #move { display: none; padding: 3px; border-radius: 14px; background: var(--panel); }
-.idle:not(.running) #move { display: flex; }
+html:not(.running) #move { display: flex; }
 #move button { flex: 1; min-height: 48px; border-radius: 11px; font-size: 17px; font-weight: 800; color: var(--sub); }
 #move small { display: block; font-size: 12px; font-weight: 700; line-height: 1.2; }
 #move button[aria-pressed="true"] { background: #fff; color: #111; }
@@ -101,6 +101,7 @@ html.camera.hold { background: var(--red); }
 #result p, #growth p, #depth p { word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
 /* 写真を残すか聞いている間は、ほかのボタンを隠す */
 .asking #after { visibility: hidden; }
+html.asking #settings, html.asking #move { display: none; }
 
 /* ?test のときだけ出る、結果のコピー */
 #testlog button { width: 100%; }
@@ -108,7 +109,7 @@ html.camera.hold { background: var(--red); }
 
 /* 小さいスマホ */
 @media (max-height: 620px) {
-  .idle:not(.running) #guide { display: none; }
+  html:not(.running) #guide { display: none; }
   .idle:not(.running) #msg { min-height: 2.6em; margin-top: 0; }
   #situp-how svg { min-height: 90px; }
   #situp-how p { margin-top: 6px; font-size: 12px; line-height: 1.45; }

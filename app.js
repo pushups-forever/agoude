@@ -180,10 +180,15 @@ finishBtn.addEventListener('click', () => {
   document.documentElement.classList.remove('running');
   finishBtn.style.display = 'none';
   afterEl.style.display = 'flex';
-  msgEl.textContent = timed ? coach.endLine(count) : Taunts.end(mode, count, prevBest);
-  Voice.say(msgEl.textContent, true);
+  sayEnd();
   if (camera) photos.offer();
 });
+const setDone = () => finished; // 1セット終わって、結果を見せているところか
+// 終わりの一言
+function sayEnd() {
+  msgEl.textContent = timed ? coach.endLine(count) : Taunts.end(mode, count, prevBest);
+  Voice.say(msgEl.textContent, true);
+}
 
 // トレーニング画面をスタート前に戻す
 function resetTrain(message) {
@@ -215,10 +220,15 @@ coachBtns.forEach(b => b.addEventListener('click', () => {
   if (gentle === Coach.gentle) return;
   Coach.gentle = gentle;
   renderCoach();
-  msgEl.textContent = idleText();
   ensureAudio();
   preload();
-  Voice.hello();
+  if (finished) { // セットのあと: 終わりの一言を、新しいコーチが言い直す
+    sayEnd();
+    if (mode === 'situp') FaceCard.offer(); // 顔カードのボタンの言葉も変える
+  } else {
+    msgEl.textContent = idleText();
+    Voice.hello();
+  }
   if (window.syncPush) syncPush();
 }));
 document.getElementById('gohome').addEventListener('click', () => show('home'));

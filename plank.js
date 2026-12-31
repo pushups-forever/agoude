@@ -29,6 +29,7 @@ const Plank = (() => {
   let kind = 'plank';
   try { if (localStorage.getItem('plank-kind') === 'side') kind = 'side'; } catch (e) {}
   const side = () => kind === 'side';
+  let ranSide = false; // 最後にやったセットがサイドだったか。終わったあとに種目を変えても、終わりの一言はやった方のまま
   const speak = (when, n) => Taunts.plank(when, n, side());
   const text = key => key === 'ready' && side() ? SIDE_READY[Coach.gentle ? 'gentle' : 'strict'] : (Coach.gentle ? GENTLE : STRICT)[key];
   const html = document.documentElement;
@@ -109,6 +110,7 @@ const Plank = (() => {
     text,
     read: (...a) => side() ? PlankPose.readSide(...a) : PlankPose.read(...a),
     begin(now) {
+      ranSide = side();
       best = side() ? sideBest() : prevBest; // prevBest は app.js が、このセットを始める前の一番長い記録を入れている
       sum_ = done = null;
       coach = side() ? PlankPose.makeCoach(0, now, {}) : PlankPose.makeCoach(best, now);
@@ -235,7 +237,7 @@ const Plank = (() => {
     kind = b.dataset.kind;
     try { localStorage.setItem('plank-kind', kind); } catch (e) {}
     renderKind();
-    msgEl.textContent = text('idle');
+    if (!setDone()) msgEl.textContent = text('idle'); // セットのあとは、終わりの一言を残す
   }));
   renderKind();
 
@@ -271,6 +273,6 @@ const Plank = (() => {
       },
       clear() { reviewEl.hidden = true; html.classList.remove('result'); }
     },
-    endLine: count => Taunts.plank(!count ? 'END_ZERO' : count > best && best ? 'END_BEST' : 'END', count, side() && (!count || !!(sum_ && sum_.l && sum_.r))) // 片側だけなら「左右」とは言わない
+    endLine: count => Taunts.plank(!count ? 'END_ZERO' : count > best && best ? 'END_BEST' : 'END', count, ranSide && (!count || !!(sum_ && sum_.l && sum_.r))) // 片側だけなら「左右」とは言わない
   });
 })();

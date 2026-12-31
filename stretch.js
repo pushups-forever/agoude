@@ -285,7 +285,7 @@ const Stretch = (() => {
     course = b.dataset.course;
     try { localStorage.setItem('stretch-course', course); } catch (e) {}
     choose();
-    msgEl.textContent = text('idle');
+    if (!setDone()) msgEl.textContent = text('idle'); // セットのあとは、終わりの一言を残す
   }));
   document.querySelectorAll('#depth button').forEach(b => b.addEventListener('click', () => {
     view = b.dataset.move;
@@ -312,10 +312,11 @@ const Stretch = (() => {
     hideReview() { clearTimeout(endTimer); reviewEl.hidden = true; },
     // 終わりの一言。少し間をあけて、何度伸びたかを言う
     endLine(count) {
+      clearTimeout(endTimer); // コーチを変えると、もう一度呼ばれる
       if (coach) closePart(); // 途中でやめたとき
       const line = count ? growthLine() : null;
       if (line) endTimer = setTimeout(() => talk(line, true), 5000);
-      return Taunts.stretch(move, !count ? 'END_ZERO' : finished ? 'DONE' : improved ? 'END_BEST' : 'END', count);
+      return Taunts.stretch(parts.length ? parts.at(-1).m : move, !count ? 'END_ZERO' : finished ? 'DONE' : improved ? 'END_BEST' : 'END', count);
     }
   });
 })();
