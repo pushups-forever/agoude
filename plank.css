@@ -7,6 +7,8 @@
 #meter[data-level="3"] b:not(.num), #meter[data-level="4"] b:not(.num) { color: #ffd23e; animation: shake 0.12s linear infinite alternate; }
 @keyframes shake { from { transform: translateX(-3px) rotate(-1deg); } to { transform: translateX(3px) rotate(1deg); } }
 #review { margin-top: 8px; }
+[data-kind="side"] svg[data-kind="plank"], [data-kind="plank"] svg[data-kind="side"] { display: none; }
+#grow dl + p + h2 { margin-top: 20px; }
 
 /* スマホを横向きに置いたとき: 秒数は左下、プルプル度は右上、セリフは下 */
 @media (orientation: landscape) and (max-height: 480px) {
@@ -19,5 +21,6 @@
   .camera #msg { min-height: 2.8em; }
   .camera #controls { min-height: 0; }
   .camera #finish { min-height: 48px; }
+  [data-app="plank"].idle:not(.running) #situp-how { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { #meter b { animation: none !important; } }
