@@ -5,6 +5,7 @@ const Situp = (() => {
   const READY_SEC = 5;   // スタートから数え始めるまで。この間に膝に挟んで寝る
   const STALL_MS = 2500; // 映像がこれだけ止まったら、カメラを開き直す
   const REST_MS = 5000;  // 寝たままこの時間たったら煽る
+  const NAP_MS = 14000;  // ここまで起きてこなければ、寝落ちを疑う
 
   const STRICT = document.documentElement.lang === 'en' ? {
     idle: 'Hit Start. You get 5 seconds to lie down.',
@@ -96,7 +97,7 @@ const Situp = (() => {
   function track(mine, det) {
     const startedAt = performance.now();
     const counter = makeCounter(startedAt);
-    let frame = -1, frameAt = startedAt, reviving = false, lastRepAt = startedAt, nagAt = startedAt + REST_MS;
+    let frame = -1, frameAt = startedAt, reviving = false, lastRepAt = startedAt, nagAt = startedAt + REST_MS, naps = 0;
     // 着信やほかのアプリなどで映像が止まることがある。セットは続けたまま、カメラを開き直す
     const revive = async () => {
       reviving = true;
@@ -136,6 +137,7 @@ const Situp = (() => {
           // 1回目は寝るまでの時間も入るので、きつさ0として扱う
           FaceCard.take(video, face, lastRepAt === startedAt ? 0 : now - lastRepAt);
           lastRepAt = now;
+          naps = 0;
           nagAt = now + REST_MS;
           document.documentElement.classList.add('up');
           setTimeout(() => document.documentElement.classList.remove('up'), 350);
@@ -151,7 +153,10 @@ const Situp = (() => {
         nagAt = now + REST_MS;
         // 寝ている間は顔が映らないこともあるので、長く見えないときだけ向きを直させる
         const lost = now - counter.seenAt > (lastRepAt === startedAt ? 4000 : 9000);
-        msgEl.textContent = counter.fellShort() ? text('short') : lost ? text('noFace') : Taunts.rest();
+        // 1回でも数えたあとなら、顔の向きは合っていたはずなので、寝落ちも疑う
+        const nap = now - lastRepAt > NAP_MS && (!lost || (lastRepAt !== startedAt && naps % 2 === 0)) ? Taunts.nap(naps) : null;
+        if (now - lastRepAt > NAP_MS) naps++;
+        msgEl.textContent = counter.fellShort() ? text('short') : nap || (lost ? text('noFace') : Taunts.rest());
         beep(330);
         Voice.say(msgEl.textContent);
       }

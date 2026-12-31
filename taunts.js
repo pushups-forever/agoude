@@ -693,6 +693,32 @@ const Taunts = (() => {
     END: ja('{n}回。|椅子に座る前に|もう1セットだ', '{n}回で終わりか。|明日の階段は|まだ余裕だな', '{n}回。|脚はまだ|元気そうだぞ', '{n}回。もう1セットで許してやる'),
     END_BEST: ja('{n}回。自己ベスト更新だ。|明日の階段、|気をつけろよ', '{n}回。今までで|一番しゃがんだな。|明日も来い')
   };
+  // 腹筋でスマホを横に置いたとき。数えたときのセリフは SITUP、寝たまま少したったときは REST
+  const SITUP_SIDE = {
+    // 構えるまで
+    FAR: ja('体が映ってないぞ。|頭から膝まで|カメラに入れろ'),
+    FAR_TILT: ja('まだ見えないぞ。|スマホをもう少し|離して置け'),
+    LIE: ja('まずは寝ろ。|スマホには|体の横を見せろ'),
+    LOST: ja('見えなくなったぞ。|頭から膝まで映せ'),
+    GO: ja('よし、見えた。|起き上がれ', '寝たな。|じゃあ、起きろ', '始めるぞ。|そこは布団じゃない。|起き上がれ'),
+    // 起き上がったまま、寝ないとき
+    TOP: ja('いつまで|座ってるんだ。|寝て、もう一回だ', '座ってるだけだぞ。|倒れろ', '景色を見るな。|次がある', '座ったまま|寝るなよ', '膝を抱えるな。|慰めてやらないぞ'),
+    // 寝ないで、途中からまた起きたとき
+    HALF: ja('ちゃんと寝てから|起きろ。|数えないぞ', '背中を|床につけろ。|途中で折り返すな', 'サボりの|ゆりかごだな。|下まで倒れろ'),
+    // 起き上がりが足りなくて、数えないとき
+    SHORT: ja(
+      'もっと起きろ。|今のは数えないぞ', '枕の高さを|直しただけだろ', 'それ、|目覚ましを|止めただけだろ', '起きかけて|二度寝するな', '首だけ起こしても|ダメだぞ', '今のは|寝返りか？',
+      '肩が|浮いただけだ。|ノーカウント', '途中で諦めるな。|布団は|逃げないぞ', '半分しか|起きてないぞ。|頭も体もだ', 'スマホを|覗いただけだろ。|数えないぞ', '起きるふりだけ|うまいな', '惜しくもない。|もっと上だ'),
+    // 足りないのが続いたときの、直し方
+    SHORT_FIX: ja('腕を胸の前で組め。|へそを見ながら|起きろ', '息を吐きながら|起きろ。|腹に力が入るぞ', '足が浮くなら、|ソファーの下に|つま先を入れろ')
+  };
+  // 腹筋で、ずっと起き上がってこないとき（置き方によらない）。NAP: 寝落ちを疑う / SNORE: それでも起きない
+  const NAP = ja(
+    '寝ちゃったのかーー？', 'おーい、|寝ちゃったのかーー？', 'うそだろ。|寝ちゃったのか？', '寝たな？|絶対、寝ただろ', 'それは腹筋じゃない。|就寝だ', '寝落ちか？|早すぎるだろ', '腹筋アプリだぞ。|睡眠アプリじゃない',
+    '布団もないのに|よく寝られるな', '起き上がり方、|忘れちゃったのか？', 'ちょっと|目をつぶるだけ、って|思っただろ', '夢の中で|腹筋、割れてたか？', 'そのまま寝たら|風邪ひくぞ。起きろ');
+  const SNORE = ja(
+    'まだ寝てるのかーー？', '完全に寝たな。|電気、消すぞ', 'おはよう。|って、|早く言わせろ', '枕、|持ってこようか？|冗談だ。起きろ', '寝顔、|丸見えだぞ', 'すやすやするな。|起きろ', '床で寝るな。|布団が泣いてるぞ', '冬眠か？|春まで待てないぞ',
+    '寝言でもいいから|返事しろ', '起きろーー。|遅刻だぞ', '布団をかけて|ほしいのか？|あと10回やってからだ', '床と|一体化したな', '俺の画面より先に|スリープするな', '朝まで|待たせる気か？');
   const LINES = { pushup: PUSHUP, situp: SITUP, squat: SQUAT };
 
   const lang = document.documentElement.lang === 'en' ? 1 : 0;
@@ -701,7 +727,17 @@ const Taunts = (() => {
   // 一通り出し切るまで同じセリフは出さない。出し切った直後も、同じものは続けない
   const left = new Map();
   let last = null;
+  // 腹筋でスマホを横に置いているときは、膝に挟んでいる前提のセリフを抜く
+  const KNEE = /挟|膝の間|膝の方|膝、震|膝から|膝だけ|膝、がんばって|線ギリ|近くで見|顔、待って|顔、見たい|また会|会うたび/;
+  const fits = new Map();
+  let side = false;
+  function fit(list) {
+    if (!side) return list;
+    if (!fits.has(list)) fits.set(list, list.filter(p => !KNEE.test((Array.isArray(p) ? p[0] : p).replaceAll('|', ''))));
+    return fits.get(list);
+  }
   function draw(list, usable = p => p[lang]) {
+    list = fit(list);
     let rest = left.get(list);
     if (!rest || !rest.length) rest = list.filter(p => usable(p) && (p !== last || list.length === 1));
     last = rest.splice(Math.floor(Math.random() * rest.length), 1)[0];
@@ -788,6 +824,10 @@ const Taunts = (() => {
       }
       return text(draw(list), n);
     },
+    // 腹筋用。side: スマホを横に置いているか / situp の when: SITUP_SIDE の名前 / nap の n: 寝たままのとき、何度目の声かけか
+    set side(on) { side = on; },
+    situp(when) { return Coach.gentle ? kind(drawKind(Gentle.situpSide[when])) : text(draw(SITUP_SIDE[when])); },
+    nap(n) { return lang ? null : Coach.gentle ? kind(drawKind(n ? Gentle.SNORE : Gentle.NAP)) : text(draw(n ? SNORE : NAP)); },
     // スクワット用。when: SQUAT の名前。数えたときのセリフは rep
     squat(when) { return Coach.gentle ? kind(drawKind(Gentle.squat[when])) : text(draw(SQUAT[when])); },
     end(mode, count, best) {

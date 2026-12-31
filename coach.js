@@ -176,8 +176,18 @@ const Gentle = (() => {
     EARLY, MIDDLE, LATE, AT,
     END: ['{n}回。|よくがんばったね。|脚、いたわってね', '{n}回。|ゆっくり座って、|お水飲もうね', '{n}回。また明日も|会えたらうれしいな']
   };
+  // 腹筋でスマホを横に置いたとき。名前の意味は taunts.js の SITUP_SIDE と同じ
+  const situpSide = {
+    FAR: ['頭から膝まで|映るように|置いてみてね'], FAR_TILT: ['もう少しだけ|スマホを離すと、|見えそうだよ'], LIE: ['まずは|ごろんと寝てね。|体の横を|見せてくれる？'], LOST: ['見えなくなっちゃった。|頭から膝まで|映してね'],
+    GO: ['見えたよ。|ゆっくり|起き上がってみよう', 'スタート。|少しでも起きたら|数えるからね'],
+    TOP: ['ひと息ついたら、|ゆっくり寝てね', '起き上がれたね。|次は|ゆっくり下りよう'], HALF: ['背中が床につくまで、|ゆっくり下りてみてね'],
+    SHORT: ['今のもえらいよ。|もう少しだけ|起きてみよう', 'いい感じ。|あと少しで|数えられるよ', '起きようとしたの、|ちゃんと見てたよ'],
+    SHORT_FIX: ['おへそを見ながらだと、|起きやすいよ', 'ふうっと|吐きながら|起きてみてね']
+  };
+  const NAP = ['寝ちゃったのかな？', 'うとうとしちゃった？|いいんだよ', 'いい夢、|見てる？', '眠いのに|来てくれたんだね。|えらいよ', '目を閉じてても、|待ってるからね'];
+  const SNORE = ['まだ|夢の中かな。|ゆっくりでいいよ', 'おはよう。|一回だけ、|起きてみようか', '毛布、|かけてあげたいな', '今日はもう休む？|それも正解だよ', '床は冷えるから、|寝るなら布団でね'];
   return {
-    stretch, stretchMoves, plank, plankSide, squat,
+    stretch, stretchMoves, plank, plankSide, squat, situpSide, NAP, SNORE,
     pushup: { ANY: ANY.concat(PUSHUP_ANY), EARLY, MIDDLE, LATE, AT }, situp: { ANY: ANY.concat(SITUP_ANY), EARLY, MIDDLE, LATE, AT },
     REST, END_ZERO, END, END_BEST,
     ALMOST_GOAL: 'あと1回で目標だよ。|一緒にいこう', GOAL: '目標達成。|本当にすごいよ', BEST: '自己ベスト更新。|今が一番強いよ',

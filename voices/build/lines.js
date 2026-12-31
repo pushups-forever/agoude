@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '../..');
 const src = fs.readFileSync(path.join(root, 'taunts.js'), 'utf8')
-  .replace('  return {\n    // mode', '  return { LINES, PLANK, PLANK_SIDE, STRETCH, STRETCH_MOVES, REST, END, END_BEST, GOAL, BEST, ALMOST_GOAL,\n    // mode');
+  .replace('  return {\n    // mode', '  return { LINES, PLANK, PLANK_SIDE, SITUP_SIDE, NAP, SNORE, STRETCH, STRETCH_MOVES, REST, END, END_BEST, GOAL, BEST, ALMOST_GOAL,\n    // mode');
 const T = vm.runInNewContext(src + ';Taunts', { document: { documentElement: { lang: 'ja' } } });
 const out = { ja: new Map(), en: new Map() };
 const add = (pair, tone, modes) => ['ja', 'en'].forEach((lang, i) => {
@@ -18,7 +18,8 @@ for (const mode of ['pushup', 'situp']) {
   L.PRAISE.forEach(p => add(p, 'praise', [mode]));
 }
 const both = ['pushup', 'situp'];
-T.REST.forEach(p => add(p, 'taunt', ['situp']));
+T.REST.concat(T.NAP, T.SNORE, ...Object.values(T.SITUP_SIDE)).forEach(p => add(p, 'taunt', ['situp']));
+add(['スマホを横に置いて、寝ろ。膝は立てろ'], 'taunt', ['situp']);
 T.END.forEach(p => add(p, 'taunt', both));
 T.END_BEST.forEach(p => add(p, 'praise', both));
 add(T.GOAL, 'praise', both); add(T.BEST, 'praise', both); add(T.ALMOST_GOAL, 'taunt', both);
@@ -68,6 +69,6 @@ kind(['離れて、体の正面をスマホに向けてね'], ['plank-gentle']);
 kind([G.HELLO, '離れて、横向きでプランクしてね'], ['plank-gentle']);
 each(G.squat, (name, line) => kind([line], ['squat-gentle']));
 kind([G.HELLO, G.ALMOST_GOAL, G.GOAL, G.BEST, ...G.END_ZERO, ...G.END_BEST, '離れて、横向きに立ってね。腕は前に伸ばしてね'], ['squat-gentle']);
-kind([...G.REST, '膝に挟んで、ゆっくり寝てね', 'あとちょっとで線に届くよ', '顔が見えないよ。スマホを顔に向けてね'], ['situp-gentle']);
+kind([...G.REST, ...G.NAP, ...G.SNORE, ...Object.values(G.situpSide).flat(), 'スマホを横に置いて、ゆっくり寝てね。膝は立ててね', '膝に挟んで、ゆっくり寝てね', 'あとちょっとで線に届くよ', '顔が見えないよ。スマホを顔に向けてね'], ['situp-gentle']);
 kind(['アゴをつけてね'], ['pushup-gentle']);
 console.log(JSON.stringify({ ja: [...out.ja.values()], en: [...out.en.values()] }));
