@@ -196,7 +196,7 @@ function dayKey(d) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
-// state: アプリが保存した { day, count, goal, gentle, lang, times, mode }
+// state: アプリが保存した { day, count, goal, gentle, lang, times, mode, last, at }
 function pickMessage(state, now) {
   const text = TEXT[['stretch', 'plank'].includes(state.mode) ? state.mode + (state.gentle ? 'Gentle' : '') : state.mode === 'squat' && !state.gentle ? 'squat' : state.lang === 'en' ? 'en' : state.gentle ? 'gentle' : 'ja'];
   const n = state.day === dayKey(now) ? state.count : 0;
@@ -208,11 +208,32 @@ function pickMessage(state, now) {
   return list[(day + (isSecond ? 2 : 0)) % list.length].replace('{n}', n);
 }
 
-async function readState() {
+// 全モードの state から、今回の通知で話題にするモードを1つ選ぶ。返り値は { state, url }
+function pickState(list, now) {
+  if (!list.length) return null;
+  const today = dayKey(now);
+  const newest = list.reduce((a, b) => (b.state.at || 0) > (a.state.at || 0) ? b : a);
+  const times = newest.state.times; // 時刻は全モード共通。最後に開いた画面のものが正しい
+  const count = x => x.state.day === today ? x.state.count : 0;
+  const reached = x => x.state.goal && count(x) >= x.state.goal;
+  const done = list.filter(count);
+  const since = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 14);
+  const used = list.filter(x => (x.state.last || (x.state.count ? x.state.day : '')) >= dayKey(since));
+  // 今日やったモードがあれば、目標に届いていないものを優先。なければ、最近やったモードを日替わりで
+  const from = done.length ? [done.find(x => !reached(x)) || done[0]] : used.length ? used : [newest];
+  from.sort((a, b) => a.url < b.url ? -1 : 1);
+  const slot = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000) * 2
+    + (now.getHours() * 60 + now.getMinutes() >= Math.max(...(times || [720, 1200])) ? 1 : 0);
+  const { state, url } = from[slot % from.length];
+  return { state: { ...state, times: times || state.times }, url };
+}
+
+async function readStates() {
   try {
-    const hit = await (await caches.open('pushup-state')).match(new URL('state', self.registration.scope));
-    return hit ? await hit.json() : {};
-  } catch (e) { return {}; }
+    const cache = await caches.open('pushup-state');
+    const keys = (await cache.keys()).filter(k => k.url.endsWith('/state'));
+    return await Promise.all(keys.map(async k => ({ url: new URL('./', k.url).href, state: await (await cache.match(k)).json() })));
+  } catch (e) { return []; }
 }
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -220,16 +241,17 @@ self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
 self.addEventListener('push', e => {
   e.waitUntil((async () => {
-    const [state, notice] = await Promise.all([readState(), readNotice()]);
+    const [states, notice] = await Promise.all([readStates(), readNotice()]);
     const now = new Date();
+    const { state, url } = pickState(states, now) || { state: {}, url: self.registration.scope };
     const en = state.lang === 'en';
-    await self.registration.showNotification(NAMES[self.registration.scope.split('/').at(-2)] || 'Push-up', {
+    await self.registration.showNotification(NAMES[url.split('/').at(-2)] || 'Push-up', {
       body: noticeMessage(notice, state, now) || pickMessage(state, now),
       lang: en ? 'en' : 'ja',
-      icon: new URL('icon-192.png', self.registration.scope).href,
+      icon: new URL('icon-192.png', url).href,
       tag: 'pushup',
       renotify: true,
-      data: { url: new URL(en ? 'en/' : './', self.registration.scope).href }
+      data: { url: new URL(en ? 'en/' : './', url).href }
     });
   })());
 });
