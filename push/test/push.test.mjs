@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { isPushEndpoint, isTimes, vapidHeader } from '../supabase/functions/push/lib.ts'
 
 const sw = readFileSync(new URL('../../sw.js', import.meta.url), 'utf8')
-const { pickMessage, noticeMessage, TEXT } = new Function('self', sw + ';return { pickMessage, noticeMessage, TEXT }')({ addEventListener() {} })
+const { pickMessage, pickState, noticeMessage, TEXT } = new Function('self', sw + ';return { pickMessage, pickState, noticeMessage, TEXT }')({ addEventListener() {} })
 const at = (d, h) => new Date(2026, 11, d, h)
 
 test('回数に合わせた文面になる', () => {
@@ -55,6 +55,20 @@ test('一斉通知の文面は、決めた時間に届いた分だけに使う',
     assert.equal(pick({}, 1, 2), '')
   }
   assert.equal(noticeMessage(null, {}, new Date()), '')
+})
+
+test('どのモードの話をするか、全モードの記録から1つ選ぶ', () => {
+  const x = (mode, s) => ({ url: `https://x/${mode}/`, state: { mode, day: '2026-12-05', count: 0, goal: 30, at: 1, ...s } })
+  const pick = (list, h = 20, d = 5) => pickState(list, at(d, h)).state.mode
+  assert.equal(pickState([], at(5, 12)), null)
+  assert.equal(pick([x('plank', { last: '2026-12-04' }), x('situp', { count: 5 })]), 'situp', '今日やったもの')
+  assert.equal(pick([x('plank', { count: 40 }), x('situp', { count: 5 })]), 'situp', '目標に届いていないもの')
+  assert.equal(pick([x('plank', { count: 40 }), x('situp', {})]), 'plank')
+  const old = [x('plank', { last: '2026-12-04' }), x('situp', { last: '2026-12-01' }), x('squat', { last: '2026-10-01', at: 9 })]
+  const seen = new Set([5, 6].flatMap(d => [12, 20].map(h => pick(old, h, d))))
+  assert.deepEqual([...seen].sort(), ['plank', 'situp'], '最近やったモードだけを順番に')
+  assert.equal(pick([x('plank', {}), x('squat', { at: 9 })]), 'squat', '何もやっていなければ最後に開いたもの')
+  assert.deepEqual(pickState([x('plank', { last: '2026-12-04', times: [0, 30] }), x('squat', { at: 9, times: [60, 90] })], at(5, 12)).state.times, [60, 90])
 })
 
 test('時刻は15分きざみで1つか2つだけ受け付ける', () => {
