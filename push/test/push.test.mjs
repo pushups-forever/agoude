@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { isPushEndpoint, isTimes, vapidHeader } from '../supabase/functions/push/lib.ts'
 
 const sw = readFileSync(new URL('../../sw.js', import.meta.url), 'utf8')
-const { pickMessage, pickState, noticeMessage, TEXT } = new Function('self', sw + ';return { pickMessage, pickState, noticeMessage, TEXT }')({ addEventListener() {} })
+const { pickMessage, pickState, isDuplicate, noticeMessage, TEXT } = new Function('self', sw + ';return { pickMessage, pickState, isDuplicate, noticeMessage, TEXT }')({ addEventListener() {} })
 const at = (d, h) => new Date(2026, 11, d, h)
 
 test('回数に合わせた文面になる', () => {
@@ -69,6 +69,14 @@ test('どのモードの話をするか、全モードの記録から1つ選ぶ'
   assert.deepEqual([...seen].sort(), ['plank', 'situp'], '最近やったモードだけを順番に')
   assert.equal(pick([x('plank', {}), x('squat', { at: 9 })]), 'squat', '何もやっていなければ最後に開いたもの')
   assert.deepEqual(pickState([x('plank', { last: '2026-12-04', times: [0, 30] }), x('squat', { at: 9, times: [60, 90] })], at(5, 12)).state.times, [60, 90])
+})
+
+test('直前に別の登録が受け取っていたら重複とみなす', () => {
+  const now = Date.now(), last = { scope: 'https://x/', at: now - 1000 }
+  assert.equal(isDuplicate(last, 'https://x/squat/', now), true)
+  assert.equal(isDuplicate(last, 'https://x/', now), false, '自分自身は消さない')
+  assert.equal(isDuplicate(null, 'https://x/', now), false)
+  assert.equal(isDuplicate(last, 'https://x/squat/', now + 8 * 3600000), false, '前の時刻の記録では消さない')
 })
 
 test('時刻は15分きざみで1つか2つだけ受け付ける', () => {
