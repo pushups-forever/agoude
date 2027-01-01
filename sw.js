@@ -239,8 +239,30 @@ async function readStates() {
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 
+// 昔の、モードごとの登録がまだ残っていると、同じ時刻に何通も届く。
+// 直前に別の登録が受け取っていたら、true を返して自分の登録を消す（次からは1通だけになる）
+const isDuplicate = (last, scope, now) => !!last && last.scope !== scope && Math.abs(now - last.at) < 10 * 60000;
+async function retireIfDuplicate() {
+  try {
+    return await navigator.locks.request('pushup-push', async () => {
+      const cache = await caches.open('pushup-state');
+      const key = new URL('last-push', self.location.href).href;
+      const hit = await cache.match(key);
+      const scope = self.registration.scope, now = Date.now();
+      if (isDuplicate(hit && await hit.json(), scope, now)) {
+        const sub = await self.registration.pushManager.getSubscription();
+        // 消せなかったときは、ふつうに通知を出す
+        return !!sub && await sub.unsubscribe();
+      }
+      await cache.put(key, new Response(JSON.stringify({ scope, at: now })));
+      return false;
+    });
+  } catch (e) { return false; }
+}
+
 self.addEventListener('push', e => {
   e.waitUntil((async () => {
+    if (await retireIfDuplicate()) return;
     const [states, notice] = await Promise.all([readStates(), readNotice()]);
     const now = new Date();
     const { state, url } = pickState(states, now) || { state: {}, url: self.registration.scope };
