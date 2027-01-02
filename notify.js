@@ -14,6 +14,7 @@
     unsupported: "This browser can't get notifications. Open this page in Chrome or Safari.",
     failed: "That didn't work. Check your connection and try again.",
     askTitle: 'Slack off,<br>get roasted.', askText: 'Two notifications a day, noon and 8 PM, however many modes you use. You can change the times later. We know if you skipped.',
+    askIcons: ' Already on in another icon? Say no here, or you get them twice.',
     askYes: 'Bring it on', askNo: "I'm scared. Not now.", askClose: 'Got it',
     iosTitle: 'Get roasted<br>when you slack.',
     iosText: '1. Open this page in Safari<br>2. Tap Share, then "Add to Home Screen"<br>3. Open the app from the new icon'
@@ -25,6 +26,7 @@
     unsupported: 'このブラウザは通知に対応していません。ChromeかSafariで開いてください。',
     failed: 'うまくいきませんでした。電波を確認して、もう一度押してください。',
     askTitle: 'サボったら、<br>煽る。', askText: '昼12時と夜8時に通知を送ります。<wbr>モードが増えても1日2回だけ。<wbr>時間はあとから変えられます。<wbr>やってないと、バレます。',
+    askIcons: '<wbr>ほかのアイコンでもうONなら、<wbr>ここでは断ってください。<wbr>二重に届きます。',
     askYes: '通知を許可する', askNo: '怖いからやめとく', askClose: 'わかった',
     iosTitle: 'サボったら、<br>通知で煽る。',
     iosText: '1. Safariでこのページを開く<br>2. 共有ボタンから「ホーム画面に追加」<br>3. 追加したアイコンから開く'
@@ -173,7 +175,7 @@
     step.innerHTML = '<h1></h1><p role="status"></p><button class="primary next" type="button"></button><button class="quiet" type="button"></button>';
     const [title, text, yes, no] = step.children;
     title.innerHTML = supported ? T.askTitle : T.iosTitle;
-    text.innerHTML = supported ? T.askText : T.iosText;
+    text.innerHTML = supported ? T.askText + (isIOS ? T.askIcons : '') : T.iosText;
     yes.textContent = supported ? T.askYes : T.askClose;
     no.textContent = T.askNo;
     no.style.marginTop = '8px';
@@ -228,4 +230,6 @@
   if (on && isIOS && navigator.standalone) say(T.icons);
   // 開くたびに登録を更新（時間帯の変更や、登録切れに対応）
   if (on) subscribe().catch(() => {});
+  // 止めたのに登録が残っていたら、もう一度消す
+  else if (supported && get(ON_KEY) === '0') subscriptions().then(drop).catch(() => {});
 })();
